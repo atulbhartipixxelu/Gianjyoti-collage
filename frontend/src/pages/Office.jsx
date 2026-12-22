@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { api, useTitle } from '../api'
+import { api, holdBoot, notifySiteUpdate, releaseBoot, useTitle } from '../api'
 
 const NAV = [
   { id: 'dashboard', label: 'Dashboard', icon: 'grid' },
@@ -7,6 +7,7 @@ const NAV = [
   { id: 'reviews', label: 'Testimonials', icon: 'star' },
   { id: 'gallery', label: 'Gallery', icon: 'image' },
   { id: 'videos', label: 'Videos', icon: 'play' },
+  { id: 'posts', label: 'Blog', icon: 'book' },
   { id: 'teachers', label: 'Teachers', icon: 'users' },
   { id: 'courses', label: 'Programmes', icon: 'book' },
 ]
@@ -28,23 +29,29 @@ export default function Office() {
   const [panel, setPanel] = useState('dashboard')
   const [query, setQuery] = useState('')
   const [note, setNote] = useState('')
+  const [savedNote, setSavedNote] = useState('')
 
   async function load(nextToken) {
     const data = await api('/api/office/summary', { headers: { 'X-Office-Token': nextToken } })
+    notifySiteUpdate()
     setSummary(data)
   }
 
   useEffect(() => {
     if (!token) return undefined
     let live = true
+    holdBoot()
     load(token).catch((error) => {
       if (!live) return
       sessionStorage.removeItem('gj-office')
       setToken('')
       setNote(error.message)
+    }).finally(() => {
+      if (live) releaseBoot()
     })
     return () => {
       live = false
+      releaseBoot()
     }
   }, [token])
 
@@ -65,6 +72,11 @@ export default function Office() {
     setToken('')
     setSummary(null)
     setDraft('')
+  }
+
+  async function saved(message) {
+    if (message) setSavedNote(message)
+    await load(token)
   }
 
   async function setStatus(id, action) {
@@ -97,10 +109,11 @@ export default function Office() {
   const needle = query.trim().toLowerCase()
   const enquiries = (summary?.enquiries || []).filter((row) => matches(row, needle, ['name', 'email', 'phone', 'course', 'message', 'type']))
   const reviews = (summary?.reviews || []).filter((row) => matches(row, needle, ['name', 'course', 'title', 'body', 'status']))
-  const courses = (summary?.courses || []).filter((row) => matches(row, needle, ['name', 'code', 'seats']))
+  const courses = (summary?.courses || []).filter((row) => matches(row, needle, ['name', 'code', 'seats', 'duration']))
   const gallery = (summary?.gallery || []).filter((row) => matches(row, needle, ['title', 'category']))
   const videos = (summary?.videos || []).filter((row) => matches(row, needle, ['title']))
-  const teachers = (summary?.teachers || []).filter((row) => matches(row, needle, ['name', 'designation', 'subject', 'department', 'qualification']))
+  const posts = (summary?.posts || []).filter((row) => matches(row, needle, ['title', 'category', 'excerpt']))
+  const teachers = (summary?.teachers || []).filter((row) => matches(row, needle, ['name', 'designation', 'subject', 'department', 'qualification', 'experience']))
 
   return (
     <div className="desk">
@@ -122,7 +135,7 @@ export default function Office() {
         <p className="desk-nav-label">Menu</p>
         <nav className="desk-nav" aria-label="Office">
           {NAV.map((item) => (
-            <button key={item.id} type="button" className={panel === item.id ? 'is-on' : undefined} onClick={() => setPanel(item.id)}>
+            <button key={item.id} type="button" className={panel === item.id ? 'is-on' : undefined} onClick={() => { setSavedNote(''); setPanel(item.id) }}>
               <StatIcon name={item.icon} />
               {item.label}
             </button>
@@ -133,17 +146,19 @@ export default function Office() {
 
       <div className="desk-main">
 
-        {!summary ? <p className="desk-note">Loading the desk…</p> : (
+        {!summary ? null : (
           <>
+            {savedNote ? <p className="desk-save-note" role="status">{savedNote}</p> : null}
             {panel === 'dashboard' && (
               <Dashboard counts={counts} months={summary.months} courses={courses} enquiries={enquiries} onOpen={setPanel} />
             )}
-            {panel === 'enquiries' && <EnquiryPanel rows={enquiries} token={token} onSaved={() => load(token)} />}
-            {panel === 'reviews' && <ReviewPanel rows={reviews} token={token} onSaved={() => load(token)} onStatus={setStatus} />}
-            {panel === 'gallery' && <GalleryPanel rows={gallery} token={token} onSaved={() => load(token)} />}
-            {panel === 'videos' && <VideoPanel rows={videos} token={token} onSaved={() => load(token)} />}
-            {panel === 'teachers' && <TeacherPanel rows={teachers} token={token} onSaved={() => load(token)} />}
-            {panel === 'courses' && <CourseTable rows={courses} />}
+            {panel === 'enquiries' && <EnquiryPanel rows={enquiries} token={token} onSaved={(message) => saved(message)} />}
+            {panel === 'reviews' && <ReviewPanel rows={reviews} token={token} onSaved={(message) => saved(message)} onStatus={setStatus} />}
+            {panel === 'gallery' && <GalleryPanel rows={gallery} token={token} canSort={!needle} onSaved={(message) => saved(message)} />}
+            {panel === 'videos' && <VideoPanel rows={videos} token={token} canSort={!needle} onSaved={(message) => saved(message)} />}
+            {panel === 'posts' && <BlogPanel rows={posts} token={token} canSort={!needle} onSaved={(message) => saved(message)} />}
+            {panel === 'teachers' && <TeacherPanel rows={teachers} token={token} canSort={!needle} onSaved={(message) => saved(message)} />}
+            {panel === 'courses' && <CoursePanel rows={courses} />}
           </>
         )}
       </div>
@@ -174,7 +189,7 @@ function Dashboard({ counts, months, courses, enquiries, onOpen }) {
         <Stat label="Enquiries" value={counts.enquiries} hint={`${counts.enquiries_month ? '+' : ''}${counts.enquiries_month} this month`} up={counts.enquiries_month > 0} tone="red" color="#e10613" values={months.map((month) => month.count)} onOpen={() => onOpen('enquiries')} icon="mail" />
         <Stat label="Reviews" value={counts.reviews} hint={`${counts.approved} on the homepage`} tone="amber" color="#f0a020" values={[counts.approved, counts.pending, counts.hidden]} onOpen={() => onOpen('reviews')} icon="star" />
         <Stat label="Programmes" value={counts.courses} hint="Live on the homepage" tone="gold" color="#e2b04a" values={seatValues} onOpen={() => onOpen('courses')} icon="book" />
-        <Stat label="Gallery" value={counts.gallery} hint={`${counts.teachers} teachers · ${counts.videos} videos`} tone="rose" color="#e25b86" values={[counts.gallery, counts.teachers, counts.videos, counts.facilities || 0]} onOpen={() => onOpen('gallery')} icon="image" />
+        <Stat label="Gallery" value={counts.gallery} hint={`${counts.posts || 0} blog posts · ${counts.videos} videos`} tone="rose" color="#e25b86" values={[counts.gallery, counts.posts || 0, counts.videos, counts.facilities || 0]} onOpen={() => onOpen('gallery')} icon="image" />
       </div>
 
       <div className="desk-split">
@@ -302,17 +317,43 @@ function EnquiryPopup({ row, onClose }) {
   )
 }
 
+function saveError(error) {
+  const fields = error?.errors && typeof error.errors === 'object'
+    ? [...new Set(Object.values(error.errors).flat().filter(Boolean))]
+    : []
+  if (fields.length) return fields.join(' ')
+  if (error?.message === 'Failed to fetch') return 'The office could not reach the server. Check that the site is running, then try again.'
+  if (!error?.message || /cannot read propert|is not a function/i.test(error.message)) {
+    return 'This record could not be saved. Please check the form and try again.'
+  }
+  return error.message
+}
+
+function FormAlert({ message }) {
+  if (!message) return null
+  return (
+    <div className="desk-form-alert" role="alert">
+      <strong>Could not save</strong>
+      <p>{message}</p>
+    </div>
+  )
+}
+
 function FormPopup({ title, onClose, children }) {
   const closeRef = useRef(null)
+  const onCloseRef = useRef(onClose)
+  onCloseRef.current = onClose
 
   useEffect(() => {
-    closeRef.current?.focus()
+    const card = closeRef.current?.closest('.desk-pop-card')
+    const field = card?.querySelector('input:not([type="file"]), select, textarea')
+    ;(field || closeRef.current)?.focus()
     function onKey(event) {
-      if (event.key === 'Escape') onClose()
+      if (event.key === 'Escape') onCloseRef.current()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  }, [])
 
   return (
     <div className="desk-pop" role="presentation" onClick={onClose}>
@@ -502,29 +543,42 @@ function ReviewDonut({ approved, pending, hidden }) {
   )
 }
 
-function CourseTable({ rows, compact = false }) {
-  if (!rows.length) return <p className="desk-empty">No programmes match.</p>
+function seatText(seats) {
+  return /^\d+$/.test(String(seats).trim()) ? `${seats} seats` : String(seats)
+}
+
+function CoursePanel({ rows }) {
   return (
-    <table className="desk-table">
-      <thead>
-        <tr>
-          <th>Code</th>
-          <th>Programme</th>
-          {!compact && <th>Duration</th>}
-          <th>Seats</th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((row) => (
-          <tr key={row.id}>
-            <td><b className="desk-code">{row.code}</b></td>
-            <td>{row.name}</td>
-            {!compact && <td>{row.duration}</td>}
-            <td>{row.seats}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <section className="desk-card">
+      <div className="desk-card-head">
+        <h2>Programmes</h2>
+        <span>{rows.length} on the site</span>
+      </div>
+      {rows.length === 0 ? <p className="desk-empty">No programmes match.</p> : (
+        <div className="desk-programmes">
+          {rows.map((row) => (
+            <article key={row.id}>
+              <img src={`/programmes/${row.slug}.jpg`} alt="" />
+              <div>
+                <b className="desk-code">{row.code}</b>
+                <h3>{row.name}</h3>
+                <dl>
+                  <div>
+                    <dt>Duration</dt>
+                    <dd>{row.duration}</dd>
+                  </div>
+                  <div>
+                    <dt>Seats</dt>
+                    <dd>{seatText(row.seats)}</dd>
+                  </div>
+                </dl>
+                <a href={`/courses/${row.slug}`}>View page</a>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+    </section>
   )
 }
 
@@ -575,10 +629,10 @@ function EnquiryPanel({ rows, token, onSaved }) {
       })
       setForm({ type: 'contact', name: '', email: '', phone: '', course: '', message: '' })
       setNote('')
-      await onSaved()
+      await onSaved('Enquiry saved.')
       setOpen(false)
     } catch (error) {
-      setNote(error.message)
+      setNote(saveError(error))
     }
   }
 
@@ -587,13 +641,14 @@ function EnquiryPanel({ rows, token, onSaved }) {
       <section className="desk-card">
         <div className="desk-card-head">
           <h2>Saved enquiries</h2>
-          <button type="button" className="desk-add" onClick={() => setOpen(true)}>Add enquiry</button>
+          <button type="button" className="desk-add" onClick={() => { setNote(''); setOpen(true) }}>Add enquiry</button>
         </div>
         <EnquiryTable rows={rows} />
       </section>
       {open ? (
       <FormPopup title="Add an enquiry" onClose={() => setOpen(false)}>
       <form className="desk-form is-enquiry" onSubmit={submit}>
+        <FormAlert message={note} />
         <p>Contact, admission, a campus visit, or a notice request.</p>
         <label>Type
           <select value={form.type} onChange={(event) => setForm({ ...form, type: event.target.value })}>
@@ -609,7 +664,7 @@ function EnquiryPanel({ rows, token, onSaved }) {
         <label className="is-half">Course<input value={form.course} onChange={(event) => setForm({ ...form, course: event.target.value })} placeholder="B.Ed., BCA, BBA or J.B.T." /></label>
         <label className="is-wide">Message<textarea value={form.message} onChange={(event) => setForm({ ...form, message: event.target.value })} required /></label>
         <div className="desk-form-actions">
-          {note ? <p className="desk-note">{note}</p> : <span />}
+          <span />
           <button type="submit">Save enquiry</button>
         </div>
       </form>
@@ -635,10 +690,10 @@ function ReviewPanel({ rows, token, onSaved, onStatus }) {
       })
       setForm({ name: '', email: '', course: '', title: '', body: '', rating: '5' })
       setNote('')
-      await onSaved()
+      await onSaved('Testimonial saved.')
       setOpen(false)
     } catch (error) {
-      setNote(error.message)
+      setNote(saveError(error))
     }
   }
 
@@ -646,12 +701,13 @@ function ReviewPanel({ rows, token, onSaved, onStatus }) {
     <>
       <div className="desk-card-head">
         <h2>Testimonials</h2>
-        <button type="button" className="desk-add" onClick={() => setOpen(true)}>Add testimonial</button>
+        <button type="button" className="desk-add" onClick={() => { setNote(''); setOpen(true) }}>Add testimonial</button>
       </div>
       <ReviewList rows={rows} onStatus={onStatus} />
       {open ? (
       <FormPopup title="Add a testimonial" onClose={() => setOpen(false)}>
       <form className="desk-form" onSubmit={submit}>
+        <FormAlert message={note} />
         <label>Name<input value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} required /></label>
         <label>Email<input type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} required /></label>
         <label>Course<input value={form.course} onChange={(event) => setForm({ ...form, course: event.target.value })} required /></label>
@@ -663,7 +719,6 @@ function ReviewPanel({ rows, token, onSaved, onStatus }) {
         <label className="is-wide">Title<input value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} required /></label>
         <label className="is-wide">Message<textarea value={form.body} onChange={(event) => setForm({ ...form, body: event.target.value })} required /></label>
         <button type="submit">Publish testimonial</button>
-        {note ? <p className="desk-note">{note}</p> : null}
       </form>
       </FormPopup>
       ) : null}
@@ -671,158 +726,492 @@ function ReviewPanel({ rows, token, onSaved, onStatus }) {
   )
 }
 
-function GalleryPanel({ rows, token, onSaved }) {
+function GalleryPanel({ rows, token, canSort, onSaved }) {
   const [open, setOpen] = useState(false)
+  const [editing, setEditing] = useState(null)
   const [title, setTitle] = useState('')
   const [category, setCategory] = useState('Campus')
   const [note, setNote] = useState('')
+  const [items, setItems] = useState(rows)
+  const [query, setQuery] = useState('')
+  const [filter, setFilter] = useState('All')
+  const [view, setView] = useState('cards')
+  const needle = query.trim().toLowerCase()
+  const categories = ['All', ...new Set(items.map((row) => row.category).filter(Boolean))]
+  const visible = items.filter((row) => {
+    const inCategory = filter === 'All' || row.category === filter
+    const inSearch = !needle || `${row.title} ${row.category}`.toLowerCase().includes(needle)
+    return inCategory && inSearch
+  })
+  const sorting = canSort && !needle && filter === 'All'
+  const drag = useDragSort(items, setItems, sorting, (ids) => saveOrder('/api/office/gallery/reorder', ids, token, onSaved))
+
+  useEffect(() => { setItems(rows) }, [rows])
+
+  function startCreate() {
+    setEditing(null)
+    setTitle('')
+    setCategory('Campus')
+    setNote('')
+    setOpen(true)
+  }
+
+  function startEdit(row) {
+    setEditing(row)
+    setTitle(row.title)
+    setCategory(row.category)
+    setNote('')
+    setOpen(true)
+  }
 
   async function submit(event) {
     event.preventDefault()
-    const file = event.currentTarget.elements.image.files[0]
-    if (!file) return
+    const form = event.currentTarget
+    const file = form.elements.image.files[0]
+    if (!editing && !file) {
+      setNote('Choose a photo before saving.')
+      return
+    }
     const body = new FormData()
     body.append('title', title)
     body.append('category', category)
-    body.append('image', file)
+    if (file) body.append('image', file)
     setNote('')
     try {
-      await api('/api/office/gallery', { method: 'POST', headers: { 'X-Office-Token': token }, body })
+      await api(editing ? `/api/office/gallery/${editing.id}` : '/api/office/gallery', {
+        method: 'POST',
+        headers: { 'X-Office-Token': token },
+        body,
+      })
       setTitle('')
       setCategory('Campus')
-      event.currentTarget.reset()
+      form.reset()
       setNote('')
-      await onSaved()
+      await onSaved(editing ? 'Photo updated.' : 'Photo saved.')
       setOpen(false)
+      setEditing(null)
     } catch (error) {
-      setNote(error.message)
+      setNote(saveError(error))
+    }
+  }
+
+  async function remove(row) {
+    if (!window.confirm(`Delete “${row.title}”?`)) return
+    try {
+      await api(`/api/office/gallery/${row.id}`, { method: 'DELETE', headers: { 'X-Office-Token': token } })
+      await onSaved()
+    } catch (error) {
+      window.alert(error.message)
     }
   }
 
   return (
     <>
+      <section className="desk-card">
       <div className="desk-card-head">
         <h2>Gallery</h2>
-        <button type="button" className="desk-add" onClick={() => setOpen(true)}>Add image</button>
+        <button type="button" className="desk-add" onClick={startCreate}>Add image</button>
       </div>
+      <div className="desk-gallery-tools">
+        <label className="desk-gallery-search">
+          <span className="sr-only">Search photos</span>
+          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search photos" />
+        </label>
+        <div className="desk-gallery-filters" role="tablist" aria-label="Photo categories">
+          {categories.map((name) => (
+            <button
+              key={name}
+              type="button"
+              role="tab"
+              aria-selected={name === filter}
+              className={name === filter ? 'is-on' : undefined}
+              onClick={() => setFilter(name)}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+        <div className="desk-gallery-views" role="group" aria-label="Gallery design">
+          {[
+            { id: 'cards', label: 'Cards' },
+            { id: 'compact', label: 'Compact' },
+            { id: 'list', label: 'List' },
+          ].map((option) => (
+            <button
+              key={option.id}
+              type="button"
+              className={view === option.id ? 'is-on' : undefined}
+              aria-pressed={view === option.id}
+              onClick={() => setView(option.id)}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+      </div>
+      {sorting && items.length > 1 ? <p className="desk-hint">Drag a photo to change its order on the site.</p> : null}
+      {!sorting && items.length > 1 ? <p className="desk-hint">Clear search and category to drag photos into a new order.</p> : null}
       {open ? (
-      <FormPopup title="Add a gallery image" onClose={() => setOpen(false)}>
+      <FormPopup title={editing ? 'Edit gallery image' : 'Add a gallery image'} onClose={() => { setOpen(false); setEditing(null) }}>
       <form className="desk-form" onSubmit={submit}>
+        <FormAlert message={note} />
         <label>Title<input value={title} onChange={(event) => setTitle(event.target.value)} required /></label>
         <label>Category<input value={category} onChange={(event) => setCategory(event.target.value)} required /></label>
-        <label>Image<input name="image" type="file" accept="image/jpeg,image/png,image/webp" required /></label>
-        <button type="submit">Save image</button>
-        {note ? <p className="desk-note">{note}</p> : null}
+        <label>Image<input name="image" type="file" accept="image/jpeg,image/png,image/webp" required={!editing} /></label>
+        <button type="submit">{editing ? 'Save changes' : 'Save image'}</button>
       </form>
       </FormPopup>
       ) : null}
-      {rows.length === 0 ? <p className="desk-empty">No photos yet.</p> : (
-        <div className="desk-photos">
-          {rows.map((row) => (
-            <figure key={row.id}>
-              <img src={row.image} alt="" />
-              <figcaption>{row.title}</figcaption>
+      {items.length === 0 ? <p className="desk-empty">No photos yet.</p> : visible.length === 0 ? <p className="desk-empty">No photos match this search.</p> : (
+        <div className={`desk-photos is-${view}`}>
+          {(sorting ? items : visible).map((row, index) => (
+            <figure key={row.id} className={drag.over === index ? 'is-over' : undefined} {...drag.bind(index)}>
+              <div className="desk-photo-bar">
+                <DragHandle show={sorting} />
+                <small>{row.category}</small>
+              </div>
+              <DeskImage src={row.image} />
+              <figcaption>
+                <span>{row.title}</span>
+              </figcaption>
+              <div className="desk-item-actions">
+                <button type="button" draggable={false} onClick={() => startEdit(row)}>Edit</button>
+                <button type="button" className="is-danger" draggable={false} onClick={() => remove(row)}>Delete</button>
+              </div>
             </figure>
           ))}
         </div>
       )}
+      </section>
     </>
   )
 }
 
-function VideoPanel({ rows, token, onSaved }) {
+function VideoPanel({ rows, token, canSort, onSaved }) {
   const [open, setOpen] = useState(false)
+  const [editing, setEditing] = useState(null)
   const [title, setTitle] = useState('')
   const [url, setUrl] = useState('')
   const [note, setNote] = useState('')
+  const [items, setItems] = useState(rows)
+  const drag = useDragSort(items, setItems, canSort, (ids) => saveOrder('/api/office/videos/reorder', ids, token, onSaved))
+
+  useEffect(() => { setItems(rows) }, [rows])
+
+  function startCreate() {
+    setEditing(null)
+    setTitle('')
+    setUrl('')
+    setNote('')
+    setOpen(true)
+  }
+
+  function startEdit(row) {
+    setEditing(row)
+    setTitle(row.title)
+    setUrl(String(row.src || '').startsWith('http') ? row.src : '')
+    setNote('')
+    setOpen(true)
+  }
 
   async function submit(event) {
     event.preventDefault()
-    const file = event.currentTarget.elements.video.files[0]
+    const form = event.currentTarget
+    const file = form.elements.video.files[0]
+    if (!editing && !file && !url) {
+      setNote('Add a video file or a link.')
+      return
+    }
     const body = new FormData()
     body.append('title', title)
     if (url) body.append('url', url)
     if (file) body.append('video', file)
     setNote('')
     try {
-      await api('/api/office/videos', { method: 'POST', headers: { 'X-Office-Token': token }, body })
+      await api(editing ? `/api/office/videos/${editing.id}` : '/api/office/videos', {
+        method: 'POST',
+        headers: { 'X-Office-Token': token },
+        body,
+      })
       setTitle('')
       setUrl('')
-      event.currentTarget.reset()
+      form.reset()
       setNote('')
-      await onSaved()
+      await onSaved(editing ? 'Video updated.' : 'Video saved.')
       setOpen(false)
+      setEditing(null)
     } catch (error) {
-      setNote(error.message)
+      setNote(saveError(error))
+    }
+  }
+
+  async function remove(row) {
+    if (!window.confirm(`Delete “${row.title}”?`)) return
+    try {
+      await api(`/api/office/videos/${row.id}`, { method: 'DELETE', headers: { 'X-Office-Token': token } })
+      await onSaved()
+    } catch (error) {
+      window.alert(error.message)
     }
   }
 
   return (
     <>
+      <section className="desk-card">
       <div className="desk-card-head">
         <h2>Videos</h2>
-        <button type="button" className="desk-add" onClick={() => setOpen(true)}>Add video</button>
+        <button type="button" className="desk-add" onClick={startCreate}>Add video</button>
       </div>
+      {canSort && items.length > 1 ? <p className="desk-hint">Drag a video to change its order on the site.</p> : null}
       {open ? (
-      <FormPopup title="Add a video" onClose={() => setOpen(false)}>
+      <FormPopup title={editing ? 'Edit video' : 'Add a video'} onClose={() => { setOpen(false); setEditing(null) }}>
       <form className="desk-form" onSubmit={submit}>
+        <FormAlert message={note} />
         <label>Title<input value={title} onChange={(event) => setTitle(event.target.value)} required /></label>
         <label className="is-wide">Link<input value={url} onChange={(event) => setUrl(event.target.value)} placeholder="https:// or leave blank if you upload a file" /></label>
         <label>File<input name="video" type="file" accept="video/mp4,video/webm,video/quicktime" /></label>
-        <button type="submit">Save video</button>
-        {note ? <p className="desk-note">{note}</p> : null}
+        <button type="submit">{editing ? 'Save changes' : 'Save video'}</button>
       </form>
       </FormPopup>
       ) : null}
-      {rows.length === 0 ? <p className="desk-empty">No videos yet.</p> : (
+      {items.length === 0 ? <p className="desk-empty">No videos yet.</p> : (
         <div className="desk-videos">
-          {rows.map((row) => (
-            <article key={row.id}>
-              <h3>{row.title}</h3>
+          {items.map((row, index) => (
+            <article key={row.id} className={drag.over === index ? 'is-over' : undefined} {...drag.bind(index)}>
+              <div className="desk-video-head">
+                <DragHandle show={canSort} />
+                <h3>{row.title}</h3>
+              </div>
               <VideoFrame src={row.src} title={row.title} />
+              <div className="desk-item-actions">
+                <button type="button" draggable={false} onClick={() => startEdit(row)}>Edit</button>
+                <button type="button" className="is-danger" draggable={false} onClick={() => remove(row)}>Delete</button>
+              </div>
             </article>
           ))}
         </div>
       )}
+      </section>
     </>
   )
 }
 
-function TeacherPanel({ rows, token, onSaved }) {
+function BlogPanel({ rows, token, canSort, onSaved }) {
+  const empty = { title: '', category: 'Seminar', excerpt: '', body: '', alt: '', banner_alt: '', published_on: '', link_url: '', link_label: '' }
   const [open, setOpen] = useState(false)
-  const [form, setForm] = useState({
-    name: '',
-    designation: '',
-    department: 'bed',
-    subject: '',
-    qualification: '',
-  })
+  const [editing, setEditing] = useState(null)
+  const [form, setForm] = useState(empty)
   const [note, setNote] = useState('')
+  const [items, setItems] = useState(rows)
+  const drag = useDragSort(items, setItems, canSort, (ids) => saveOrder('/api/office/posts/reorder', ids, token, onSaved))
 
-  function set(key, value) {
+  useEffect(() => { setItems(rows) }, [rows])
+
+  function startCreate() {
+    setEditing(null)
+    setForm(empty)
+    setNote('')
+    setOpen(true)
+  }
+
+  function startEdit(row) {
+    setEditing(row)
+    setForm({
+      title: row.title || '',
+      category: row.category || '',
+      excerpt: row.excerpt || '',
+      body: row.body || '',
+      alt: row.alt || '',
+      banner_alt: row.banner_alt || '',
+      published_on: row.published_on || '',
+      link_url: row.link_url || '',
+      link_label: row.link_label || '',
+    })
+    setNote('')
+    setOpen(true)
+  }
+
+  function setField(key, value) {
     setForm((current) => ({ ...current, [key]: value }))
   }
 
   async function submit(event) {
     event.preventDefault()
-    const file = event.currentTarget.elements.photo.files[0]
+    const formEl = event.currentTarget
+    const file = formEl.elements.image.files[0]
+    const banner = formEl.elements.banner_image.files[0]
+    if (!editing && (!file || !banner)) {
+      setNote('Add a featured photo and a banner photo.')
+      return
+    }
+    const body = new FormData()
+    Object.entries(form).forEach(([key, value]) => body.append(key, value))
+    if (file) body.append('image', file)
+    if (banner) body.append('banner_image', banner)
+    setNote('')
+    try {
+      await api(editing ? `/api/office/posts/${editing.id}` : '/api/office/posts', {
+        method: 'POST',
+        headers: { 'X-Office-Token': token },
+        body,
+      })
+      setForm(empty)
+      formEl.reset()
+      await onSaved(editing ? 'Post updated.' : 'Post saved.')
+      setOpen(false)
+      setEditing(null)
+    } catch (error) {
+      setNote(saveError(error))
+    }
+  }
+
+  async function remove(row) {
+    if (!window.confirm(`Delete “${row.title}”?`)) return
+    try {
+      await api(`/api/office/posts/${row.id}`, { method: 'DELETE', headers: { 'X-Office-Token': token } })
+      await onSaved()
+    } catch (error) {
+      window.alert(error.message)
+    }
+  }
+
+  return (
+    <>
+      <section className="desk-card">
+      <div className="desk-card-head">
+        <h2>Blog</h2>
+        <button type="button" className="desk-add" onClick={startCreate}>Add post</button>
+      </div>
+      {canSort && items.length > 1 ? <p className="desk-hint">Drag a post to change its order on the blog page.</p> : null}
+      {open ? (
+      <FormPopup title={editing ? 'Edit blog post' : 'Add a blog post'} onClose={() => { setOpen(false); setEditing(null) }}>
+      <form className="desk-form" onSubmit={submit}>
+        <FormAlert message={note} />
+        <label className="is-wide">Title<input value={form.title} onChange={(event) => setField('title', event.target.value)} required /></label>
+        <label>Category<input value={form.category} onChange={(event) => setField('category', event.target.value)} required /></label>
+        <label>Date<input type="date" value={form.published_on} onChange={(event) => setField('published_on', event.target.value)} required /></label>
+        <label className="is-wide">Short text<textarea value={form.excerpt} onChange={(event) => setField('excerpt', event.target.value)} required /></label>
+        <label className="is-wide">Full post<textarea value={form.body} onChange={(event) => setField('body', event.target.value)} required /></label>
+        <label>Featured photo<input name="image" type="file" accept="image/jpeg,image/png,image/webp" /></label>
+        <label>Featured photo alt text<input value={form.alt} onChange={(event) => setField('alt', event.target.value)} /></label>
+        {editing?.image ? <p className="is-wide desk-hint">Current featured photo is already saved. Choose a file only to replace it.</p> : null}
+        <label>Banner photo<input name="banner_image" type="file" accept="image/jpeg,image/png,image/webp" /></label>
+        <label>Banner photo alt text<input value={form.banner_alt} onChange={(event) => setField('banner_alt', event.target.value)} /></label>
+        {editing?.banner_image ? <p className="is-wide desk-hint">Current banner photo is already saved. Choose a file only to replace it.</p> : null}
+        <label className="is-wide">Link<input value={form.link_url} onChange={(event) => setField('link_url', event.target.value)} placeholder="https:// or /community#csca" /></label>
+        <label>Link label<input value={form.link_label} onChange={(event) => setField('link_label', event.target.value)} /></label>
+        <button type="submit">{editing ? 'Save changes' : 'Save post'}</button>
+      </form>
+      </FormPopup>
+      ) : null}
+      {items.length === 0 ? <p className="desk-empty">No blog posts yet.</p> : (
+        <div className="desk-videos">
+          {items.map((row, index) => (
+            <article key={row.id} className={drag.over === index ? 'is-over' : undefined} {...drag.bind(index)}>
+              <div className="desk-video-head">
+                <DragHandle show={canSort} />
+                <h3>{row.title}</h3>
+              </div>
+              <DeskImage src={row.image} alt={row.alt || row.title} />
+              <p>{row.category} · {row.published_on}</p>
+              {row.banner_image ? <p>Banner photo saved</p> : <p>Banner photo missing</p>}
+              <div className="desk-item-actions">
+                <button type="button" draggable={false} onClick={() => startEdit(row)}>Edit</button>
+                <button type="button" className="is-danger" draggable={false} onClick={() => remove(row)}>Delete</button>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+      </section>
+    </>
+  )
+}
+
+function TeacherPanel({ rows, token, canSort, onSaved }) {
+  const empty = { name: '', designation: '', department: 'teaching', subject: '', qualification: '', experience: '' }
+  const [open, setOpen] = useState(false)
+  const [editing, setEditing] = useState(null)
+  const [form, setForm] = useState(empty)
+  const [note, setNote] = useState('')
+  const [items, setItems] = useState(rows)
+  const [page, setPage] = useState(1)
+  const drag = useDragSort(items, setItems, canSort, (ids) => saveOrder('/api/office/teachers/reorder', ids, token, onSaved))
+  const pageSize = 15
+  const pageCount = Math.max(1, Math.ceil(items.length / pageSize))
+  const start = (Math.min(page, pageCount) - 1) * pageSize
+  const visible = items.slice(start, start + pageSize)
+
+  const rowKey = rows.map((row) => row.id).join(',')
+
+  useEffect(() => { setItems(rows) }, [rows])
+  useEffect(() => { setPage(1) }, [rowKey])
+  useEffect(() => {
+    if (page > pageCount) setPage(pageCount)
+  }, [page, pageCount])
+
+  function set(key, value) {
+    setForm((current) => ({ ...current, [key]: value }))
+  }
+
+  function startCreate() {
+    setEditing(null)
+    setForm(empty)
+    setNote('')
+    setOpen(true)
+  }
+
+  function startEdit(row) {
+    setEditing(row)
+    setForm({
+      name: row.name || '',
+      designation: row.designation || '',
+      department: row.department || 'teaching',
+      subject: row.subject || '',
+      qualification: row.qualification || '',
+      experience: row.experience || '',
+    })
+    setNote('')
+    setOpen(true)
+  }
+
+  async function submit(event) {
+    event.preventDefault()
+    const formEl = event.currentTarget
+    const file = formEl.elements.photo.files[0]
     const body = new FormData()
     body.append('name', form.name)
     body.append('designation', form.designation)
     body.append('department', form.department)
-    if (form.subject) body.append('subject', form.subject)
-    if (form.qualification) body.append('qualification', form.qualification)
+    body.append('subject', form.subject)
+    body.append('qualification', form.qualification)
+    body.append('experience', form.experience)
     if (file) body.append('photo', file)
     setNote('')
     try {
-      await api('/api/office/teachers', { method: 'POST', headers: { 'X-Office-Token': token }, body })
-      setForm({ name: '', designation: '', department: 'bed', subject: '', qualification: '' })
-      event.currentTarget.reset()
+      await api(editing ? `/api/office/teachers/${editing.id}` : '/api/office/teachers', {
+        method: 'POST',
+        headers: { 'X-Office-Token': token },
+        body,
+      })
+      setForm(empty)
+      formEl.reset()
       setNote('')
-      await onSaved()
+      await onSaved(editing ? 'Teacher updated.' : 'Teacher saved.')
       setOpen(false)
+      setEditing(null)
     } catch (error) {
-      setNote(error.message)
+      setNote(saveError(error))
+    }
+  }
+
+  async function remove(row) {
+    if (!window.confirm(`Delete “${row.name}”?`)) return
+    try {
+      await api(`/api/office/teachers/${row.id}`, { method: 'DELETE', headers: { 'X-Office-Token': token } })
+      await onSaved()
+    } catch (error) {
+      window.alert(error.message)
     }
   }
 
@@ -831,25 +1220,54 @@ function TeacherPanel({ rows, token, onSaved }) {
       <section className="desk-card">
         <div className="desk-card-head">
           <h2>On the staff page</h2>
-          <button type="button" className="desk-add" onClick={() => setOpen(true)}>Add teacher</button>
+          <button type="button" className="desk-add" onClick={startCreate}>Add teacher</button>
         </div>
-        {rows.length === 0 ? <p className="desk-empty">No teachers yet.</p> : (
+        {canSort && items.length > 1 ? <p className="desk-hint">Drag a teacher to change the order.</p> : null}
+        {items.length === 0 ? <p className="desk-empty">No teachers yet.</p> : (
+          <>
           <ul className="desk-staff">
-            {rows.map((row) => (
-              <li key={row.id}>
-                {row.photo ? <img src={row.photo} alt="" /> : <span>{initials(row.name)}</span>}
+            {visible.map((row, localIndex) => {
+              const index = start + localIndex
+              return (
+              <li key={row.id} className={[canSort ? 'has-drag' : '', drag.over === index ? 'is-over' : ''].filter(Boolean).join(' ') || undefined} {...drag.bind(index)}>
+                <DragHandle show={canSort} />
+                <StaffPhoto photo={row.photo} name={row.name} />
                 <div>
                   <strong>{row.name}</strong>
                   <em>{row.designation} · {DEPARTMENTS.find((item) => item.key === row.department)?.label || row.department}</em>
                 </div>
+                <div className="desk-item-actions">
+                  <button type="button" draggable={false} onClick={() => startEdit(row)}>Edit</button>
+                  <button type="button" className="is-danger" draggable={false} onClick={() => remove(row)}>Delete</button>
+                </div>
               </li>
-            ))}
+              )
+            })}
           </ul>
+          {pageCount > 1 ? (
+            <nav className="desk-pager" aria-label="Staff pages">
+              <button type="button" disabled={page <= 1} onClick={() => setPage((current) => Math.max(1, current - 1))}>Previous</button>
+              {Array.from({ length: pageCount }, (_, index) => (
+                <button
+                  key={index + 1}
+                  type="button"
+                  className={page === index + 1 ? 'is-active' : undefined}
+                  aria-current={page === index + 1 ? 'page' : undefined}
+                  onClick={() => setPage(index + 1)}
+                >
+                  {index + 1}
+                </button>
+              ))}
+              <button type="button" disabled={page >= pageCount} onClick={() => setPage((current) => Math.min(pageCount, current + 1))}>Next</button>
+            </nav>
+          ) : null}
+          </>
         )}
       </section>
       {open ? (
-      <FormPopup title="Add a teacher" onClose={() => setOpen(false)}>
+      <FormPopup title={editing ? 'Edit teacher' : 'Add a teacher'} onClose={() => { setOpen(false); setEditing(null) }}>
       <form className="desk-form" onSubmit={submit}>
+        <FormAlert message={note} />
         <p>The name shows on the community page under the department you choose.</p>
         <label>
           Name
@@ -876,18 +1294,90 @@ function TeacherPanel({ rows, token, onSaved }) {
           <input value={form.qualification} onChange={(event) => set('qualification', event.target.value)} placeholder="Optional" />
         </label>
         <label>
+          Experience
+          <input value={form.experience} onChange={(event) => set('experience', event.target.value)} placeholder="Optional" />
+        </label>
+        <label>
           Photo
           <input name="photo" type="file" accept="image/jpeg,image/png,image/webp" />
         </label>
         <div className="desk-form-actions">
-          {note ? <p className="desk-note">{note}</p> : <span />}
-          <button type="submit">Save teacher</button>
+          <span />
+          <button type="submit">{editing ? 'Save changes' : 'Save teacher'}</button>
         </div>
       </form>
       </FormPopup>
       ) : null}
     </>
   )
+}
+
+function DragHandle({ show, overlay = false }) {
+  if (!show) return null
+  return (
+    <span className={overlay ? 'desk-drag is-overlay' : 'desk-drag'} title="Drag to reorder" aria-hidden="true">
+      <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor">
+        <circle cx="5" cy="3.5" r="1.35" />
+        <circle cx="11" cy="3.5" r="1.35" />
+        <circle cx="5" cy="8" r="1.35" />
+        <circle cx="11" cy="8" r="1.35" />
+        <circle cx="5" cy="12.5" r="1.35" />
+        <circle cx="11" cy="12.5" r="1.35" />
+      </svg>
+    </span>
+  )
+}
+
+function useDragSort(items, setItems, enabled, onReorder) {
+  const [from, setFrom] = useState(null)
+  const [over, setOver] = useState(null)
+
+  function bind(index) {
+    if (!enabled) return {}
+    return {
+      draggable: true,
+      onDragStart: (event) => {
+        setFrom(index)
+        event.dataTransfer.effectAllowed = 'move'
+        event.dataTransfer.setData('text/plain', String(index))
+      },
+      onDragOver: (event) => {
+        event.preventDefault()
+        setOver(index)
+      },
+      onDrop: async (event) => {
+        event.preventDefault()
+        const start = from ?? Number(event.dataTransfer.getData('text/plain'))
+        setFrom(null)
+        setOver(null)
+        if (!Number.isInteger(start) || start === index) return
+        const next = [...items]
+        const [moved] = next.splice(start, 1)
+        next.splice(index, 0, moved)
+        setItems(next)
+        await onReorder(next.map((row) => row.id))
+      },
+      onDragEnd: () => {
+        setFrom(null)
+        setOver(null)
+      },
+    }
+  }
+
+  return { over, bind }
+}
+
+async function saveOrder(path, ids, token, onSaved) {
+  try {
+    await api(path, {
+      method: 'POST',
+      headers: { 'X-Office-Token': token },
+      body: JSON.stringify({ ids }),
+    })
+  } catch (error) {
+    window.alert(error.message)
+  }
+  await onSaved()
 }
 
 function initials(name) {
@@ -898,6 +1388,18 @@ function initials(name) {
     .map((part) => part[0])
     .join('')
     .toUpperCase()
+}
+
+function StaffPhoto({ photo, name }) {
+  const [failed, setFailed] = useState(false)
+  if (!photo || failed) return <span>{initials(name)}</span>
+  return <img src={photo} alt="" draggable={false} onError={() => setFailed(true)} />
+}
+
+function DeskImage({ src, alt = '' }) {
+  const [failed, setFailed] = useState(false)
+  if (!src || failed) return <span className="desk-image-missing">Photo unavailable</span>
+  return <img src={src} alt={alt} draggable={false} onError={() => setFailed(true)} />
 }
 
 function VideoFrame({ src, title }) {

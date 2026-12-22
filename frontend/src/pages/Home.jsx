@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, useApi, useTitle } from '../api'
-import { Status } from '../components/ui'
+import { EnquiryForm, Status } from '../components/ui'
 
 export default function Home() {
   useTitle('')
@@ -33,18 +33,18 @@ function SealLeaves() {
   )
 }
 
-function ValleyCampus({ college, gallery }) {
+function ValleyCampus({ gallery }) {
   const photo = gallery.find((item) => item.image.endsWith('07.jpg')) || gallery[0]
   const years = new Date().getFullYear() - 2003
   const points = [
     {
       title: 'Our mission',
-      text: 'Make education simple to learn, and bring out the best from every student.',
+      text: 'To provide quality, affordable and value-based education that empowers students to become responsible citizens.',
       icon: 'M12 12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4',
     },
     {
       title: 'Our vision',
-      text: 'See students not only as they are, but as what they can become.',
+      text: 'To become a leading institution recognised for academic excellence and holistic development.',
       icon: 'M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12zM12 12m-2.5 0a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0',
     },
     {
@@ -68,14 +68,14 @@ function ValleyCampus({ college, gallery }) {
           </figure>
         )}
         <div className="about-copy">
-          <p className="about-kicker">About the college</p>
-          <h2 id="about-title">Education, made simple<br />to learn — and ambitious<br />enough to matter.</h2>
-          <p>{college.about[1]}</p>
+          <p className="about-kicker">About Us</p>
+          <h2 id="about-title">Where knowledge meets<br />character, and dreams take<br />direction.</h2>
+          <p>At Gian Jyoti College, we believe education is not just about earning a degree, it is about building confidence, skills and values for life. With dedicated faculty, a supportive environment and a focus on all-round development, we help every student discover their potential and prepare for a successful future.</p>
           <Link className="about-more" to="/about">
-            Know more about us
+            Discover More
             <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
           </Link>
-          <div className="about-points">
+          <div className="about-points" id="vision">
             {points.map((point) => (
               <article key={point.title}>
                 <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d={point.icon} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -90,45 +90,15 @@ function ValleyCampus({ college, gallery }) {
   )
 }
 
-function noticeCopy() {
-  return (
-    <>
-      <span>National Seminar on 18th November 2022 regarding “NEP 2020: Implementing strategies in Teacher Education”</span>
-      <a href="https://gianjyoti.com/wp-content/uploads/2022/11/seminar.docx" target="_blank" rel="noopener noreferrer">Download brochure</a>
-      <i className="ticker-star" aria-hidden="true" />
-      <span>National Seminar on 19th April 2025 regarding “Preparing Students for Leadership and Social Responsibilities in Concern to Higher Education”</span>
-      <i className="ticker-star" aria-hidden="true" />
-    </>
-  )
-}
-
-function NoticeReel() {
-  return (
-    <div className="notice-bar" aria-label="College notices">
-      <span className="notice-label">
-        <i className="ticker-star" aria-hidden="true" />
-        Notice
-      </span>
-      <div className="notice-viewport">
-        <div className="notice-track">
-          <p>{noticeCopy()}</p>
-          <p aria-hidden="true">{noticeCopy()}</p>
-        </div>
-      </div>
-    </div>
-  )
-}
-
 function HomeView({ data }) {
   const { college, courses, facilities, leaders, gallery, reviews } = data
-  const slides = bannerSlides(gallery)
+  const slides = bannerSlides
 
   return (
     <>
       <ReelBanner slides={slides} />
-      <NoticeReel />
 
-      <ValleyCampus college={college} gallery={gallery} />
+      <ValleyCampus gallery={gallery} />
 
       <ProgrammeBand courses={courses} />
 
@@ -145,11 +115,114 @@ function HomeView({ data }) {
       <CampusFacts courses={courses} />
 
       <CampusNotes />
+      <ApplyPopup />
     </>
   )
 }
 
-const voiceColors = ['#6d5efc', '#3b82f6', '#e11d48', '#0ea5e9', '#d97706', '#14b8a6']
+const APPLY_SEEN = 'gj-apply-seen'
+
+function applySeen() {
+  try {
+    return localStorage.getItem(APPLY_SEEN) === '1'
+  } catch {
+    return false
+  }
+}
+
+function markApplySeen() {
+  try {
+    localStorage.setItem(APPLY_SEEN, '1')
+  } catch {
+    /* private mode can block storage */
+  }
+}
+
+function ApplyPopup() {
+  const [open, setOpen] = useState(false)
+
+  useEffect(() => {
+    if (applySeen()) return undefined
+    let timer
+    const arm = () => {
+      if (timer || window.scrollY < 24) return
+      timer = window.setTimeout(() => {
+        markApplySeen()
+        setOpen(true)
+      }, 5000)
+    }
+    arm()
+    window.addEventListener('scroll', arm, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', arm)
+      window.clearTimeout(timer)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!open) return undefined
+    const onKey = (event) => {
+      if (event.key === 'Escape') setOpen(false)
+    }
+    const previous = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    window.addEventListener('keydown', onKey)
+    return () => {
+      document.body.style.overflow = previous
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+
+  if (!open) return null
+
+  return (
+    <div className="apply-pop" onClick={() => setOpen(false)}>
+      <div
+        className="apply-pop-card"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="apply-pop-title"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <button type="button" className="apply-pop-x" aria-label="Close" onClick={() => setOpen(false)}>
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+            <path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+          </svg>
+        </button>
+        <aside className="apply-pop-side">
+          <img className="apply-pop-logo" src="/logo-footer.png" alt="Gian Jyoti Institute of Bachelor Education" />
+          <h2>Apply <span>Now</span></h2>
+          <p className="apply-pop-courses">B.Ed., J.B.T., BCA and BBA</p>
+          <p className="apply-pop-note">Classrooms, labs and a library on three acres at Rajol, about 10 km from Kangra.</p>
+          <a className="apply-pop-phone" href="tel:+919218431945">92184-31945</a>
+          <span className="apply-pop-socials">
+            <span role="img" aria-label="Facebook">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.2 8.2h1.9V6h-1.9C12.4 6 11 7.3 11 9.2v1.3H9.2V13H11v6.2h2.4V13h1.9l.4-2.5h-2.3V9.4c0-.6.4-1.2 1.1-1.2z" /></svg>
+            </span>
+            <span role="img" aria-label="X">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 4h2.4l-5.2 6 6.1 8h-4.8l-3.3-4.4L6.6 18H4.2l5.6-6.4L4 4h4.9l3 4L14.7 4zm-.8 12.6h1.3L8.2 5.3H6.8l7.1 11.3z" /></svg>
+            </span>
+            <span role="img" aria-label="YouTube">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 8.1a2.2 2.2 0 0 0-1.6-1.6C17.6 6.2 12 6.2 12 6.2s-5.6 0-7 .3a2.2 2.2 0 0 0-1.6 1.6A23 23 0 0 0 3 12a23 23 0 0 0 .4 3.9 2.2 2.2 0 0 0 1.6 1.6c1.4.3 7 .3 7 .3s5.6 0 7-.3a2.2 2.2 0 0 0 1.6-1.6A23 23 0 0 0 21 12a23 23 0 0 0-.4-3.9zM10.4 15.1V8.9L15.3 12l-4.9 3.1z" /></svg>
+            </span>
+          </span>
+        </aside>
+        <div className="apply-pop-form">
+          <h2 id="apply-pop-title">Send Your <span>Enquiry</span></h2>
+          <p className="apply-pop-lead">Fill in your details and we’ll get back to you shortly.</p>
+          <EnquiryForm
+            variant="reach"
+            type="admission"
+            courses={['B.Ed.', 'J.B.T.', 'BCA', 'BBA', 'Not sure yet']}
+            submitLabel="Send Enquiry"
+          />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+const voiceColors = ['#6d5efc', '#3b82f6', '#e11d48', '#0ea5e9', '#d97706', '#800b12']
 
 function initials(name) {
   return name
@@ -267,12 +340,12 @@ function VoiceCard({ review, index }) {
 }
 
 const noteFaces = [
-  { src: '/gallery/07.jpg', className: 'a', alt: 'College steps at Rajol' },
-  { src: '/gallery/02.jpeg', className: 'b', alt: 'Campus grounds' },
-  { src: '/gallery/10.jpg', className: 'c', alt: 'Classroom at the college' },
-  { src: '/gallery/08.jpg', className: 'd', alt: 'Poster work on campus' },
-  { src: '/gallery/09.jpg', className: 'e', alt: 'A class at Gian Jyoti' },
-  { src: '/gallery/05.jpeg', className: 'f', alt: 'A moment of recognition' },
+  { src: '/placeholders/student-bed.jpg', className: 'a', alt: 'Banner photo', focus: 'center 18%' },
+  { src: '/placeholders/student-bca.jpg', className: 'b', alt: 'Banner photo', focus: 'center 16%' },
+  { src: '/placeholders/student-bba.jpg', className: 'c', alt: 'Banner photo', focus: 'center 18%' },
+  { src: '/placeholders/student-jbt.jpg', className: 'd', alt: 'Banner photo', focus: 'center 16%' },
+  { src: '/banner/campus.jpg', className: 'e', alt: 'Banner photo', focus: '78% 28%' },
+  { src: '/banner/excellence.jpg', className: 'f', alt: 'Banner photo', focus: '82% 30%' },
 ]
 
 const campusStats = [
@@ -380,12 +453,18 @@ function CampusNotes() {
     <section className="note-band" aria-labelledby="note-title">
       <div className="wrap">
         <div className="note-card">
+          <video className="note-video" autoPlay muted loop playsInline preload="metadata" aria-hidden="true">
+            <source src="/newsletter-bg.mp4" type="video/mp4" />
+          </video>
+          <div className="note-shade" aria-hidden="true" />
           {noteFaces.map((face) => (
-            <img key={face.className} className={`note-orb ${face.className}`} src={face.src} alt={face.alt} />
+            <span key={face.className} className={`note-orb note-orb-ring ${face.className}`}>
+              <img src={face.src} alt={face.alt} style={{ objectPosition: face.focus }} />
+            </span>
           ))}
           <div className="note-copy">
             <h2 id="note-title">Stay close to news from the Rajol campus.</h2>
-            <p>Seminars, admission dates and notices from the Gian Jyoti office.</p>
+            <p className="note-lede">Seminars, admission dates and notices from the Gian Jyoti office.</p>
             <form className="note-form" onSubmit={onSubmit}>
               <label className="hp" aria-hidden="true">
                 Website
@@ -406,9 +485,9 @@ function CampusNotes() {
             {note ? <p className="note-status">{note}</p> : null}
             <p className="note-meta">
               <span className="note-stack" aria-hidden="true">
-                <img src="/gallery/07.jpg" alt="" />
-                <img src="/gallery/02.jpeg" alt="" />
-                <img src="/gallery/10.jpg" alt="" />
+                <img src="/placeholders/student-bed.jpg" alt="" />
+                <img src="/placeholders/student-bca.jpg" alt="" />
+                <img src="/placeholders/student-bba.jpg" alt="" />
               </span>
               B.Ed., J.B.T., BCA and BBA
             </p>
@@ -421,62 +500,75 @@ function CampusNotes() {
 
 const SLIDE_MS = 7000
 
-const bannerCopy = [
+const bannerSlides = [
   {
-    file: '07.jpg',
-    kicker: 'Rajol · since 2003',
-    title: 'Quality with Excellence',
-    line: 'Teacher education under the Dhauladhar, on a campus that opened in October 2003.',
-    to: '/about',
-    more: 'The college story',
+    image: '/banner/excellence.jpg',
+    alt: 'Banner photo',
+    focus: '62% center',
+    title: 'Built for teaching',
+    lines: ['Built for', 'teaching'],
+    line: 'Gian Jyoti Institute of Bachelor Education, teaching at Rajol, Kangra since October 2003.',
   },
   {
-    file: '02.jpeg',
-    kicker: 'The valley campus',
-    title: 'Learn above Kangra',
-    line: 'Classrooms, laboratories, a library, and the open air of the Dhauladhar.',
-    to: '/campus',
-    more: 'Walk the campus',
+    image: '/banner/campus.jpg',
+    alt: 'Banner photo',
+    focus: '58% center',
+    title: 'Three acres at Rajol',
+    lines: ['Three acres', 'at Rajol'],
+    line: 'Classrooms, laboratories and a library, on three acres about 10 km from Kangra.',
   },
   {
-    file: '10.jpg',
-    kicker: 'Four programmes',
-    title: 'B.Ed., J.B.T., BCA, BBA',
-    line: 'Teaching, elementary training, computing and business — one crest.',
-    to: '/courses',
-    more: 'Explore programmes',
+    image: '/banner/class.jpg',
+    alt: 'Banner photo',
+    focus: '60% center',
+    title: 'From B.Ed. to BBA',
+    lines: ['From B.Ed.', 'to BBA'],
+    line: 'Teacher education, elementary training, computing and business, on one campus.',
   },
   {
-    file: '05.jpeg',
-    kicker: 'Admissions',
-    title: 'Come and see Rajol',
-    line: 'NCTE recognised, and affiliated to Himachal Pradesh University, Shimla.',
-    to: '/admission',
-    more: 'Admission desk',
+    image: '/banner/affiliation.jpg',
+    alt: 'Banner photo',
+    focus: '64% center',
+    title: 'Shimla and Dharamshala',
+    lines: ['Shimla and', 'Dharamshala'],
+    line: 'NCTE recognised. Affiliated to Himachal Pradesh University, Shimla, and the H.P. Board, Dharamshala.',
   },
 ]
 
-function bannerSlides(gallery) {
-  return bannerCopy.map((item) => {
-    const photo = gallery.find((entry) => entry.image.endsWith(item.file)) || gallery[0]
-    return photo ? { ...item, image: photo.image, alt: photo.title } : null
-  }).filter(Boolean)
+function BannerTitle({ lines }) {
+  return (
+    <h1>
+      {lines.map((line) => (
+        <span key={line}>{line}</span>
+      ))}
+    </h1>
+  )
 }
 
 function ReelBanner({ slides }) {
   const [index, setIndex] = useState(0)
   const [paused, setPaused] = useState(false)
+  const [applyOpen, setApplyOpen] = useState(false)
   const count = slides.length
   const slide = slides[index]
 
   useEffect(() => {
-    if (paused || count < 2) return undefined
+    if (paused || applyOpen || count < 2) return undefined
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined
     const timer = setInterval(() => {
       setIndex((current) => (current + 1) % count)
     }, SLIDE_MS)
     return () => clearInterval(timer)
-  }, [paused, count, index])
+  }, [paused, applyOpen, count, index])
+
+  useEffect(() => {
+    if (!applyOpen) return undefined
+    function onKey(event) {
+      if (event.key === 'Escape') setApplyOpen(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [applyOpen])
 
   function go(next) {
     if (!count) return
@@ -487,7 +579,7 @@ function ReelBanner({ slides }) {
 
   return (
     <section
-      className="reel"
+      className={applyOpen ? 'reel is-apply' : 'reel'}
       aria-roledescription="carousel"
       aria-label="Gian Jyoti campus"
       onMouseEnter={() => setPaused(true)}
@@ -495,23 +587,66 @@ function ReelBanner({ slides }) {
     >
       {slides.map((item, itemIndex) => (
         <div key={item.image} className={itemIndex === index ? 'reel-slide is-active' : 'reel-slide'} aria-hidden={itemIndex !== index}>
-          <img src={item.image} alt={item.alt} />
+          <img src={item.image} alt={item.alt} style={{ objectPosition: item.focus }} />
         </div>
       ))}
       <div className="reel-shade" aria-hidden="true" />
-      <div className="reel-copy" key={slide.image}>
-        <p className="reel-kicker">{slide.kicker}</p>
-        <h1>{slide.title}</h1>
+      <div className="reel-foot" key={slide.image}>
+      <div className="reel-copy">
+        <div className="reel-pills">
+          <span>Rajol, Kangra</span>
+          <span>Since October 2003</span>
+          <span>NCTE recognised</span>
+        </div>
+        <BannerTitle lines={slide.lines} />
         <p className="reel-line">{slide.line}</p>
-        <Link className="reel-more" to={slide.to}>
-          {slide.more}
+        <Link className="reel-tour" to="/campus">
+          View the campus
           <i aria-hidden="true">
             <svg viewBox="0 0 24 24" width="16" height="16">
-              <path d="M8 16 16 8M9 8h7v7" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </i>
         </Link>
       </div>
+      <div className="reel-dock">
+        <button
+          type="button"
+          className={applyOpen ? 'reel-register is-open' : 'reel-register'}
+          aria-expanded={applyOpen}
+          aria-controls="reel-apply"
+          onClick={() => setApplyOpen((open) => !open)}
+        >
+          Apply now
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+            <path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+        <a className="reel-call" href="tel:+919218431945">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path d="M7 3h4l1.5 4-2.2 1.4a12 12 0 0 0 5.3 5.3L17 11.5 21 13v4a2 2 0 0 1-2.2 2A16 16 0 0 1 5 5.2 2 2 0 0 1 7 3z" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" />
+          </svg>
+          <span>Call</span>
+        </a>
+      </div>
+      </div>
+      {applyOpen && (
+        <div className="reel-apply" id="reel-apply" role="dialog" aria-labelledby="reel-apply-title">
+          <button type="button" className="reel-apply-x" aria-label="Close enquiry form" onClick={() => setApplyOpen(false)}>
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+              <path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+            </svg>
+          </button>
+          <h2 id="reel-apply-title">Send Your <span>Enquiry</span></h2>
+          <p>Fill in your details and we’ll get back to you shortly.</p>
+          <EnquiryForm
+            variant="reach"
+            type="admission"
+            courses={['B.Ed.', 'J.B.T.', 'BCA', 'BBA', 'Not sure yet']}
+            submitLabel="Send Enquiry"
+          />
+        </div>
+      )}
       <button type="button" className="reel-side prev" aria-label="Previous slide" onClick={() => go(index - 1)}>
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
           <path d="M14 6l-6 6 6 6" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
@@ -539,26 +674,49 @@ function ReelBanner({ slides }) {
   )
 }
 
+const PROGRAMME_ORDER = ['bed', 'jbt', 'bca', 'bba']
+const BROCHURE = 'https://gianjyoti.com/wp-content/uploads/2022/11/seminar.docx'
+
 const programmeCopy = {
   bed: {
-    title: 'Teacher Education',
-    blurb: 'NCTE-recognised B.Ed. with H.P. University, Shimla — Arts, Medical and Non-Medical streams.',
-    image: '/programmes/bed.jpg',
-  },
-  bca: {
-    title: 'Computer Applications',
-    blurb: 'Three years in software, networking, multimedia and the web. On this campus since 2009.',
-    image: '/programmes/bca.jpg',
-  },
-  bba: {
-    title: 'Business Administration',
-    blurb: 'Six semesters for marketing, finance, personnel and a start in the corporate world.',
-    image: '/programmes/bba.jpg',
+    kicker: 'Education',
+    title: 'Bachelor of Education',
+    code: '(B.Ed.)',
+    blurb: 'Become a skilled teacher with practical training, classroom experience and expert guidance, as per H.P. University, Shimla.',
+    image: '/banner/class.jpg',
+    alt: 'Banner photo',
+    focus: '78% center',
+    metaLabel: 'Seats',
   },
   jbt: {
-    title: 'Elementary Training',
-    blurb: 'A two-year J.B.T. diploma. Seats are filled by the H.P. Board entrance test, Dharamshala.',
-    image: '/programmes/jbt.jpg',
+    kicker: 'Teacher training',
+    title: 'Diploma in Elementary Education',
+    code: '(D.El.Ed.)',
+    blurb: 'Start teaching with this elementary diploma, with admission through the H.P. Board entrance test, Dharamshala.',
+    image: '/banner/excellence.jpg',
+    alt: 'Banner photo',
+    focus: '72% center',
+    metaLabel: 'Admission',
+  },
+  bca: {
+    kicker: 'Computer applications',
+    title: 'Bachelor of Computer Applications',
+    code: '(BCA)',
+    blurb: 'Build your career in IT with hands-on learning in programming, software development, web designing and networking.',
+    image: '/programmes/bca.jpg',
+    alt: '',
+    focus: 'center',
+    metaLabel: 'Seats',
+  },
+  bba: {
+    kicker: 'Business administration',
+    title: 'Bachelor of Business Administration',
+    code: '(BBA)',
+    blurb: 'Step into the world of business with practical knowledge of marketing, finance, human resources and entrepreneurship.',
+    image: '/banner/affiliation.jpg',
+    alt: 'Banner photo',
+    focus: '78% center',
+    metaLabel: 'Seats',
   },
 }
 
@@ -570,7 +728,6 @@ const lifeLook = {
   'Library & information centre': { file: '10.jpg', badge: 'Library', meta: ['Reading room', 'Computerised'], tag: 'Library', position: 'center top' },
   Playground: { file: '02.jpeg', badge: 'Sports', meta: ['3 acres', 'Garden & sports'], tag: 'Open air', position: 'center' },
   Cafeteria: { file: '02.jpeg', badge: 'Campus', meta: ['Main building', 'Beside the garden'], tag: 'On campus', position: 'center top' },
-  'College hostel': { file: '07.jpg', badge: 'Stay', meta: ['Rajol campus', 'For students'], tag: 'Hostel', position: 'center' },
   'Common rooms': { file: '08.jpg', badge: 'Campus', meta: ['Girls & boys', 'Staff room'], tag: 'Indoors', position: 'center' },
   'Classrooms & seminar hall': { file: '08.jpg', badge: 'Classes', meta: ['20+ rooms', 'Seminar hall'], tag: '20+ rooms', position: 'center top' },
 }
@@ -695,150 +852,200 @@ function Voices({ leaders }) {
 }
 
 function seatLabel(seats) {
-  return /^\d+$/.test(String(seats).trim()) ? `${seats} Seats` : 'By merit'
+  return /^\d+$/.test(String(seats).trim()) ? `${seats} Seats` : 'By Merit'
 }
 
-function ProgrammeBand({ courses }) {
-  const count = courses.length
-  const trackRef = useRef(null)
-  const [index, setIndex] = useState(count)
-  const [step, setStep] = useState(0)
-  const [animate, setAnimate] = useState(false)
-  const [paused, setPaused] = useState(false)
-  const [moveId, setMoveId] = useState(0)
-  const loop = count ? [...courses, ...courses, ...courses] : []
-  const position = count ? ((index % count) + count) % count : 0
-  const progressFrom = count ? (position / count) * 100 : 0
-  const progressTo = count ? ((position + 1) / count) * 100 : 0
+function durationLabel(duration) {
+  return String(duration)
+    .replace(/\byears\b/i, 'Years')
+    .replace(/\bsemesters\b/i, 'Semesters')
+    .replace(' · ', ', ')
+}
 
-  useEffect(() => {
-    const track = trackRef.current
-    if (!track) return undefined
-    const measure = () => {
-      const card = track.querySelector('.cat-card')
-      if (!card) return
-      const gap = parseFloat(getComputedStyle(track).columnGap) || 0
-      setStep(card.getBoundingClientRect().width + gap)
-    }
-    measure()
-    const observer = new ResizeObserver(measure)
-    if (track.parentElement) observer.observe(track.parentElement)
-    return () => observer.disconnect()
-  }, [count])
-
-  useEffect(() => {
-    if (!count || (index >= count && index < count * 2)) return undefined
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const timer = window.setTimeout(() => {
-      setAnimate(false)
-      setIndex(count + ((index % count) + count) % count)
-    }, reduced ? 0 : 680)
-    return () => window.clearTimeout(timer)
-  }, [index, count])
-
-  useEffect(() => {
-    if (paused || count < 2) return undefined
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined
-    const timer = window.setTimeout(() => {
-      setAnimate(true)
-      setIndex((value) => value + 1)
-      setMoveId((value) => value + 1)
-    }, 4200)
-    return () => window.clearTimeout(timer)
-  }, [paused, count, moveId])
-
-  function shift(direction) {
-    setAnimate(true)
-    setIndex((value) => value + direction)
-    setMoveId((value) => value + 1)
+function ProgrammeMark({ slug }) {
+  if (slug === 'bca') {
+    return (
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+        <path d="M8 8 4 12l4 4M16 8l4 4-4 4M13 6l-2 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    )
   }
-
+  if (slug === 'bba') {
+    return (
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+        <path d="M4 19V9m5 10V5m5 14v-7m5 7V8" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      </svg>
+    )
+  }
+  if (slug === 'jbt') {
+    return (
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+        <path d="M4 6.5c2.2-1 4.4-1 6.5 0v11c-2.1-1-4.3-1-6.5 0v-11zM20 6.5c-2.2-1-4.4-1-6.5 0v11c2.1-1 4.3-1 6.5 0v-11z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+      </svg>
+    )
+  }
   return (
-    <section
-      className="cat-section"
-      aria-labelledby="programme-band-title"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onFocus={() => setPaused(true)}
-      onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setPaused(false)
-      }}
-    >
-      <div className="wrap cat-wrap">
-        <ReadingArt />
-        <div className="cat-head">
-          <p className="cat-badge">Our programmes</p>
-          <h2 id="programme-band-title">Teaching, computing<br />and business at Rajol</h2>
-        </div>
-        <div className="cat-viewport">
-          <div
-            className={animate ? 'cat-track' : 'cat-track is-instant'}
-            ref={trackRef}
-            style={{ transform: `translate3d(${-index * step}px, 0, 0)` }}
-          >
-            {loop.map((course, copyIndex) => {
-              const copy = programmeCopy[course.slug] || { image: '/programmes/bed.jpg' }
-              return (
-                <Link key={`${course.slug}-${copyIndex}`} to={`/courses/${course.slug}`} className="cat-card" tabIndex={copyIndex >= count && copyIndex < count * 2 ? undefined : -1}>
-                  <span className="cat-icon" aria-hidden="true"><img src={copy.image} alt="" /></span>
-                  <h3>{course.name}</h3>
-                  <p>{course.summary}</p>
-                  <span className="cat-pill">
-                    <span>{seatLabel(course.seats)}</span>
-                    <i aria-hidden="true">
-                      <svg viewBox="0 0 24 24" width="16" height="16">
-                        <path d="M7 17L17 7M9 7h8v8" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                    </i>
-                  </span>
-                </Link>
-              )
-            })}
-          </div>
-        </div>
-        <div className="cat-controls">
-          <button type="button" aria-label="Previous programmes" onClick={() => shift(-1)}>
-            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-              <path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </button>
-          <div className="cat-progress" aria-hidden="true">
-            <i
-              key={position}
-              className={paused ? 'is-paused' : undefined}
-              style={{ '--from': `${progressFrom}%`, '--to': `${progressTo}%` }}
-            />
-          </div>
-          <button type="button" aria-label="Next programmes" onClick={() => shift(1)}>
-            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-              <path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </button>
-        </div>
-      </div>
-    </section>
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+      <path d="M3 10.5 12 6l9 4.5-9 4.5-9-4.5z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+      <path d="M7 12.6v3.2c0 1.4 2.2 2.5 5 2.5s5-1.1 5-2.5v-3.2" fill="none" stroke="currentColor" strokeWidth="1.8" />
+    </svg>
   )
 }
 
-function ReadingArt() {
+function programmeVisibleCount() {
+  if (window.innerWidth <= 700) return 1
+  if (window.innerWidth <= 980) return 2
+  return 3
+}
+
+function ProgrammeBand({ courses }) {
+  const ordered = PROGRAMME_ORDER
+    .map((slug) => courses.find((course) => course.slug === slug))
+    .filter(Boolean)
+  const viewportRef = useRef(null)
+  const [index, setIndex] = useState(0)
+  const [visible, setVisible] = useState(3)
+  const [step, setStep] = useState(0)
+  const [paused, setPaused] = useState(false)
+  const maxIndex = Math.max(0, ordered.length - visible)
+
+  useEffect(() => {
+    const viewport = viewportRef.current
+    if (!viewport) return undefined
+    const measure = () => {
+      const nextVisible = programmeVisibleCount()
+      const styles = getComputedStyle(viewport)
+      const pad = (parseFloat(styles.paddingLeft) || 0) + (parseFloat(styles.paddingRight) || 0)
+      const gap = parseFloat(getComputedStyle(viewport.querySelector('.cat-track')).columnGap) || 0
+      const width = Math.max(0, viewport.clientWidth - pad)
+      const cardWidth = nextVisible > 0 ? (width - gap * (nextVisible - 1)) / nextVisible : 0
+      setVisible(nextVisible)
+      setStep(cardWidth + gap)
+      setIndex((current) => Math.min(current, Math.max(0, ordered.length - nextVisible)))
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(viewport)
+    window.addEventListener('resize', measure)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', measure)
+    }
+  }, [ordered.length])
+
+  useEffect(() => {
+    if (maxIndex <= 0 || paused) return undefined
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined
+    const timer = window.setInterval(() => {
+      setIndex((current) => (current >= maxIndex ? 0 : current + 1))
+    }, 3800)
+    return () => window.clearInterval(timer)
+  }, [maxIndex, paused])
+
   return (
-    <svg className="cat-art" viewBox="0 0 280 190" aria-hidden="true">
-      <ellipse cx="138" cy="168" rx="92" ry="10" fill="rgba(0,0,0,0.18)" />
-      <path d="M28 132c28-18 62-8 86 6 8 5 6 16-10 18-28 4-58-4-78-12-6-2-6-10 2-12z" fill="#16382f" />
-      <ellipse cx="36" cy="142" rx="18" ry="8" fill="#e2b04a" />
-      <path d="M98 128c36-34 92-22 112 4 6 8-2 20-22 18-34-4-70 8-96 2-10-2-8-18 6-24z" fill="#f7f1e6" />
-      <path d="M168 118c18 10 28 8 36 2" fill="none" stroke="#f3c7a6" strokeWidth="9" strokeLinecap="round" />
-      <circle cx="206" cy="86" r="24" fill="#f3c7a6" />
-      <path d="M186 82c4-28 36-32 48-12 6 10 2 24-8 30-8-14-22-12-30-4-4 4-8-4-10-14z" fill="#1c2430" />
-      <circle cx="214" cy="84" r="1.6" fill="#1c2430" />
-      <path d="M210 92c4 3 8 3 11 0" fill="none" stroke="#c4896a" strokeWidth="1.4" strokeLinecap="round" />
-      <g transform="translate(132 126) rotate(-16)">
-        <rect x="0" y="0" width="54" height="36" rx="2" fill="#e10613" />
-        <rect x="26" y="3" width="25" height="30" fill="#fffdfb" />
-        <path d="M30 10h16M30 16h16M30 22h12" stroke="#d9c7a4" strokeWidth="1.4" strokeLinecap="round" />
-      </g>
-      <rect x="196" y="138" width="28" height="8" rx="1.5" fill="#e2b04a" transform="rotate(-8 210 142)" />
-      <rect x="198" y="132" width="28" height="8" rx="1.5" fill="#8e0710" transform="rotate(6 212 136)" />
-    </svg>
+    <section className="cat-section" aria-labelledby="programme-band-title">
+      <div className="cat-motion" aria-hidden="true">
+        <i></i>
+        <i></i>
+        <b></b>
+      </div>
+      <div className="wrap cat-wrap">
+        <div className="cat-head">
+          <div className="cat-head-copy">
+            <p className="cat-badge">Academic Programs</p>
+            <h2 id="programme-band-title">Explore Our Courses</h2>
+            <p className="cat-lede">Choose a programme that shapes your future — practical learning, expert mentorship and career-ready skills at Gian Jyoti College.</p>
+          </div>
+          <aside className="cat-affili">
+            <span aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22">
+                <path d="M4 10h16M6 10v8m4-8v8m4-8v8m4-8v8M3 18h18M12 4l8 4H4l8-4z" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" />
+              </svg>
+            </span>
+            <p>Programmes at Rajol</p>
+            <strong>Affiliated to Himachal Pradesh University, Shimla</strong>
+          </aside>
+        </div>
+        <div
+          className="cat-slider"
+          onMouseEnter={() => setPaused(true)}
+          onMouseLeave={() => setPaused(false)}
+          onFocusCapture={() => setPaused(true)}
+          onBlurCapture={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) setPaused(false)
+          }}
+        >
+          <div className="cat-viewport" ref={viewportRef}>
+            <div className="cat-track" style={{ transform: `translate3d(${-index * step}px, 0, 0)` }}>
+              {ordered.map((course) => {
+                const copy = programmeCopy[course.slug]
+                const merit = !/^\d+$/.test(String(course.seats).trim())
+                return (
+                  <Link key={course.slug} to={`/courses/${course.slug}`} className="cat-card">
+                    <span className="cat-photo">
+                      <img src={copy.image} alt={copy.alt} style={{ objectPosition: copy.focus }} />
+                      <b>{copy.kicker}</b>
+                    </span>
+                    <span className="cat-mark" aria-hidden="true"><ProgrammeMark slug={course.slug} /></span>
+                    <span className="cat-copy">
+                      <h3>{copy.title} <em>{copy.code}</em></h3>
+                      <p>{copy.blurb}</p>
+                    </span>
+                    <span className="cat-facts">
+                      <span>
+                        <em>Duration</em>
+                        <strong>{durationLabel(course.duration)}</strong>
+                      </span>
+                      <span>
+                        <em>{merit ? 'Admission' : copy.metaLabel}</em>
+                        <strong>{seatLabel(course.seats)}</strong>
+                      </span>
+                    </span>
+                    <span className="cat-go">
+                      Explore Course
+                      <i aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="14" height="14">
+                          <path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      </i>
+                    </span>
+                  </Link>
+                )
+              })}
+            </div>
+          </div>
+          {maxIndex > 0 ? (
+            <div className="cat-dots">
+              {Array.from({ length: maxIndex + 1 }, (_, dot) => (
+                <button
+                  key={dot}
+                  type="button"
+                  className={dot === index ? 'is-on' : undefined}
+                  aria-label={`Show programmes ${dot + 1}`}
+                  aria-current={dot === index ? 'true' : undefined}
+                  onClick={() => setIndex(dot)}
+                />
+              ))}
+            </div>
+          ) : null}
+        </div>
+        <div className="cat-help">
+          <span className="cat-help-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="26" height="26">
+              <path d="M3 10.5 12 6l9 4.5-9 4.5-9-4.5z" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" />
+              <path d="M7 12.6v3.2c0 1.4 2.2 2.5 5 2.5s5-1.1 5-2.5v-3.2" fill="none" stroke="currentColor" strokeWidth="1.7" />
+            </svg>
+          </span>
+          <div>
+            <strong>Not sure which course is right for you?</strong>
+            <p>Talk to our counsellors and discover your path.</p>
+          </div>
+          <div className="cat-help-actions">
+            <a href={BROCHURE} target="_blank" rel="noopener noreferrer">Download brochure</a>
+            <Link to="/contact">Book a Campus Visit</Link>
+          </div>
+        </div>
+      </div>
+    </section>
   )
 }

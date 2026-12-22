@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Status } from '../components/ui'
+import { InnerCta, InnerHero, ProgrammeCard, Status } from '../components/ui'
 import { useApi, useTitle } from '../api'
 
-const DEPARTMENTS = [
-  { key: 'bba', id: 'bba-staff', title: 'BBA staff', line: 'A six-semester management degree.' },
-  { key: 'bca', id: 'bca-staff', title: 'BCA staff', line: 'Software, networking, multimedia, and the web.' },
-  { key: 'bed', id: 'bed-staff', title: 'B. Ed. staff', line: 'Teacher education following Himachal Pradesh University.' },
-  { key: 'jbt', id: 'jbt-staff', title: 'J.B.T. staff', line: 'A two-year elementary programme with the H.P. Board of School Education, Dharamshala.' },
-  { key: 'teaching', id: 'teaching', title: 'Teaching department', line: 'Teaching runs in 20+ classrooms and 10+ tutorial rooms, with laboratories and a seminar hall. Each section has its own classroom, as per H.P. University norms.' },
-  { key: 'office', id: 'non-teaching', title: 'Non-teaching staff', line: 'The office, library, labs, and campus support.' },
+const STAFF_TABS = [
+  { key: 'teaching', id: 'teaching', title: 'Teaching Department', line: 'Teaching staff published on the college teaching department page.' },
+  { key: 'bba', id: 'bba-staff', title: 'BBA Staff', line: 'Faculty published on the college BBA staff page.' },
+  { key: 'office', id: 'non-teaching', title: 'Non Teaching Staff', line: 'Office, library, lab and campus staff published by the college.' },
+  { key: 'bca', id: 'bca-staff', title: 'BCA Staff', line: 'Faculty published on the college BCA staff page.' },
+  { key: 'bed', id: 'bed-staff', title: 'B. Ed. Staff', line: 'Faculty published on the college B.Ed. staff page.' },
+  { key: 'jbt', id: 'jbt-staff', title: 'J.B.T. Staff', line: 'Faculty listed for the J.B.T. programme.' },
 ]
 
 const PLACEMENT = [
@@ -32,126 +32,159 @@ const BEARERS = [
 
 export default function Community() {
   useTitle('Our community')
-  const { data, error, loading } = useApi('/api/teachers')
-  const teachers = Array.isArray(data) ? data : []
-  const [active, setActive] = useState('bba')
+  const { data, loading, error } = useApi('/api/teachers')
+  const teachers = data || []
+  const groups = STAFF_TABS
+    .map((tab) => ({
+      ...tab,
+      people: teachers.filter((row) => row.department === tab.key),
+    }))
+    .filter((tab) => tab.key !== 'jbt' || tab.people.length > 0)
+  const [active, setActive] = useState('teaching')
 
   useEffect(() => {
-    const id = window.location.hash.replace('#', '')
-    const found = DEPARTMENTS.find((department) => department.id === id)
-    if (found) setActive(found.key)
-  }, [])
+    const pick = () => {
+      const id = window.location.hash.replace('#', '')
+      const found = groups.find((group) => group.id === id)
+      if (found) setActive(found.key)
+    }
+    pick()
+    window.addEventListener('hashchange', pick)
+    return () => window.removeEventListener('hashchange', pick)
+  }, [data])
 
-  const people = teachers.filter((teacher) => teacher.department === active)
+  const current = groups.find((group) => group.key === active) || groups[0]
 
   return (
-    <>
-      <header className="folk-hero">
-        <div className="wrap">
-          <p className="eyebrow">Our community</p>
-          <h1>The people who teach at Rajol.</h1>
-          <p className="lede">Faculty and campus staff are listed by department. A name appears here when the college office adds it.</p>
-        </div>
-      </header>
-      <section className="folk-desk">
-        <div className="wrap">
-          <nav className="folk-jump" aria-label="Departments">
-            {DEPARTMENTS.map((department) => (
-              <a
-                key={department.key}
-                href={`#${department.id}`}
-                className={active === department.key ? 'is-on' : undefined}
-                onClick={() => setActive(department.key)}
-              >
-                {department.title}
-              </a>
-            ))}
-            <a href="#placement">Placement cell</a>
-            <a href="#caste">Caste discrimination</a>
-            <a href="#csca">C. S. C. A.</a>
-          </nav>
+    <div className="ab-page in-page">
+      <InnerHero
+        image="/banner/class.jpg"
+        eyebrow="Our community"
+        title="The people who teach at Rajol."
+        lede="Staff published by the college, listed by department with qualification and experience."
+        action={<InnerCta href="#teaching">See the staff</InnerCta>}
+      >
+        <ProgrammeCard />
+      </InnerHero>
 
+      <section className={`staff-board${active === 'teaching' ? ' is-teaching' : ''}`} id={current?.id || 'teaching'} aria-labelledby="staff-title">
+        <div className="wrap">
           <Status loading={loading} error={error}>
-            <div className="folk-sheet">
-              <div className="folk-rows">
-                {DEPARTMENTS.map((department, index) => (
-                  <a
-                    key={department.key}
-                    id={department.id}
-                    href={`#${department.id}`}
-                    className={active === department.key ? 'is-on' : undefined}
-                    onClick={() => setActive(department.key)}
-                  >
-                    <em>{String(index + 1).padStart(2, '0')}</em>
-                    <span>
-                      <h2>{department.title}</h2>
-                      <p>{department.line}</p>
-                    </span>
-                  </a>
-                ))}
-                {people.length > 0 && (
-                  <div className="folk-grid">
-                    {people.map((teacher) => (
-                      <article key={teacher.id}>
-                        <div className="folk-photo">
-                          {teacher.photo ? <img src={teacher.photo} alt="" /> : <span>{initials(teacher.name)}</span>}
-                        </div>
-                        <div>
-                          <p className="eyebrow">{teacher.designation}</p>
-                          <h3>{teacher.name}</h3>
-                          {teacher.subject ? <p>{teacher.subject}</p> : null}
-                          {teacher.qualification ? <p>{teacher.qualification}</p> : null}
-                        </div>
-                      </article>
-                    ))}
-                  </div>
-                )}
-              </div>
-              <img className="folk-shot" src="/programmes/bed.jpg" alt="" />
-            </div>
+            {current ? (
+              <>
+                <header className="staff-board-head">
+                  <p>Our community</p>
+                  <h2 id="staff-title">{current.title}</h2>
+                  <p>{current.line}</p>
+                  {active === 'teaching' ? <p className="staff-board-count">{current.people.length} faculty</p> : null}
+                </header>
+                <div className="ab-tabs" role="tablist" aria-label="Staff departments">
+                  {groups.map((group) => (
+                    <button
+                      key={group.key}
+                      type="button"
+                      role="tab"
+                      id={`${group.id}-tab`}
+                      aria-selected={active === group.key}
+                      className={active === group.key ? 'is-active' : ''}
+                      onClick={() => {
+                        setActive(group.key)
+                        window.history.replaceState(null, '', `#${group.id}`)
+                      }}
+                    >
+                      {group.title}
+                    </button>
+                  ))}
+                </div>
+                <div className="staff-board-grid" role="tabpanel" aria-labelledby={`${current.id}-tab`}>
+                  {current.people.length === 0 ? <p>No staff listed in this department yet.</p> : current.people.map((person) => (
+                    <article key={person.id}>
+                      <StaffPhoto person={person} />
+                      <div>
+                        <p>{person.designation}</p>
+                        <h3>{person.name}</h3>
+                        {person.qualification ? <p>{person.qualification}</p> : null}
+                        {person.experience ? <p className="staff-exp">Experience {person.experience}</p> : null}
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </>
+            ) : null}
           </Status>
+        </div>
+      </section>
 
-          <div className="folk-place" id="placement">
-            <article>
-              <span className="folk-mark" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="22" height="22"><path d="M8 7V6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v1M4 9h16v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9z" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" /><path d="M4 13h16" fill="none" stroke="currentColor" strokeWidth="1.7" /></svg>
-              </span>
-              <h2>Placement cell</h2>
-              <p>The college describes its graduates as rated by employers in industry and commerce, in the private and public sectors. The Placement and Training Centre has a conference room and separate rooms for interviews and counselling.</p>
-              <Link className="folk-more" to="/contact">Know More <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></Link>
-            </article>
-            <ul>
-              {PLACEMENT.map((point, index) => (
-                <li key={point}>
-                  <em>{String(index + 1).padStart(2, '0')}</em>
-                  <span>{point}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
+      <section className="ab-edge" id="placement" aria-labelledby="placement-title">
+        <div className="wrap ab-edge-layout">
+          <header>
+            <p>Prospects</p>
+            <h2 id="placement-title">Placement cell</h2>
+            <p>The college describes its graduates as rated by employers in industry and commerce, in the private and public sectors. The Placement and Training Centre has a conference room and separate rooms for interviews and counselling.</p>
+          </header>
+          <ol>
+            {PLACEMENT.map((point, index) => (
+              <li key={point} className="is-point">
+                <span>{String(index + 1).padStart(2, '0')}</span>
+                <p>{point}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
 
-          <div className="folk-split">
-            <article id="caste">
-              <span className="folk-mark" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 3v18M8 7h8M7 21h10" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" /><path d="M8 7 4 14a4 4 0 0 0 8 0L8 7zM16 7l-4 7a4 4 0 0 0 8 0L16 7z" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" /></svg>
-              </span>
-              <h2>Caste discrimination</h2>
-              <p>The college menu lists a caste-discrimination page. That page did not publish a written policy. Student complaints go to the grievance committee named under Academics.</p>
-              <Link className="folk-more" to="/academics#redress">Grievance committee</Link>
-              <svg className="folk-scales" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M8 7h8M7 21h10M8 7 4 14a4 4 0 0 0 8 0L8 7zM16 7l-4 7a4 4 0 0 0 8 0L16 7z" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-            </article>
-            <article id="csca">
-              <p className="folk-date"><strong>1 September 2017</strong><span>Formed in the college hall</span></p>
-              <h2>C. S. C. A.</h2>
-              <p>On 1 September 2017, in the college hall and under Principal Vijayata Chaudhary, the College Students’ Central Association was formed. Sh. Gopal Dass, Assistant Professor of Physical Education, was named its head. Office bearers published for that body included:</p>
-              <ul className="folk-bearers">
-                {BEARERS.map((person) => <li key={person}>{person}</li>)}
-              </ul>
-            </article>
+      <section className="cm-caste" id="caste" aria-labelledby="caste-title">
+        <div className="wrap cm-caste-card">
+          <header>
+            <p>Our community</p>
+            <h2 id="caste-title">Caste discrimination</h2>
+          </header>
+          <div>
+            <p>The college menu lists a caste-discrimination page. That page did not publish a written policy. Student complaints go to the grievance committee named under Academics.</p>
+            <Link className="ab-cta" to="/academics#redress">Grievance committee</Link>
           </div>
         </div>
       </section>
-    </>
+
+      <section className="cm-csca" id="csca" aria-labelledby="csca-title">
+        <div className="wrap">
+          <header className="cm-csca-head">
+            <p>Our community</p>
+            <h2 id="csca-title">C. S. C. A.</h2>
+            <p>On 1 September 2017, in the college hall and under Principal Vijayata Chaudhary, the College Students’ Central Association was formed. Sh. Gopal Dass, Assistant Professor of Physical Education, was named its head. Office bearers published for that body included:</p>
+          </header>
+          <ul className="cm-bearers">
+            {BEARERS.map((person, index) => {
+              const [who, role] = person.split(' — ')
+              return (
+                <li key={person}>
+                  <span>{String(index + 1).padStart(2, '0')}</span>
+                  <div>
+                    <strong>{who}</strong>
+                    {role ? <p>{role}</p> : null}
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      </section>
+    </div>
+  )
+}
+
+function StaffPhoto({ person }) {
+  const [failed, setFailed] = useState(false)
+  if (!person.photo || failed) {
+    return <div className="staff-board-fallback" aria-hidden="true">{initials(person.name)}</div>
+  }
+  return (
+    <img
+      src={person.photo}
+      alt={person.name}
+      style={person.photo_focus ? { objectPosition: person.photo_focus } : undefined}
+      onError={() => setFailed(true)}
+    />
   )
 }
 

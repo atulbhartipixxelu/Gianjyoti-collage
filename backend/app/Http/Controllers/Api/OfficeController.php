@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\BlogPost;
 use App\Models\Course;
 use App\Models\Enquiry;
 use App\Models\Facility;
@@ -12,6 +13,7 @@ use App\Models\Review;
 use App\Models\Teacher;
 use App\Models\Video;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class OfficeController extends Controller
 {
@@ -34,9 +36,10 @@ class OfficeController extends Controller
             'enquiries' => $enquiries,
             'reviews' => $reviews,
             'courses' => $courses,
-            'gallery' => GalleryItem::query()->orderBy('sort')->latest('id')->get(),
-            'videos' => Video::query()->orderBy('sort')->latest('id')->get(),
+            'gallery' => GalleryItem::query()->orderBy('sort')->orderBy('id')->get(),
+            'videos' => Video::query()->orderBy('sort')->orderBy('id')->get(),
             'teachers' => Teacher::query()->orderBy('sort')->orderBy('id')->get(),
+            'posts' => BlogPost::query()->orderBy('sort')->orderByDesc('published_on')->orderByDesc('id')->get(),
             'months' => $months,
             'counts' => [
                 'enquiries' => $enquiries->count(),
@@ -49,6 +52,7 @@ class OfficeController extends Controller
                 'gallery' => GalleryItem::query()->count(),
                 'videos' => Video::query()->count(),
                 'teachers' => Teacher::query()->count(),
+                'posts' => BlogPost::query()->count(),
                 'leaders' => Leader::query()->count(),
                 'facilities' => Facility::query()->count(),
             ],
@@ -165,7 +169,8 @@ class OfficeController extends Controller
             'designation' => ['required', 'string', 'max:120'],
             'department' => ['required', 'in:bba,bca,bed,jbt,teaching,office'],
             'subject' => ['nullable', 'string', 'max:120'],
-            'qualification' => ['nullable', 'string', 'max:160'],
+            'qualification' => ['nullable', 'string', 'max:255'],
+            'experience' => ['nullable', 'string', 'max:40'],
             'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:8192'],
         ]);
 
@@ -175,6 +180,7 @@ class OfficeController extends Controller
             'department' => $data['department'],
             'subject' => $data['subject'] ?? null,
             'qualification' => $data['qualification'] ?? null,
+            'experience' => $data['experience'] ?? null,
             'photo' => $request->hasFile('photo')
                 ? '/storage/'.$request->file('photo')->store('teachers', 'public')
                 : null,
@@ -182,5 +188,229 @@ class OfficeController extends Controller
         ]);
 
         return response()->json($teacher, 201);
+    }
+
+    public function updateGallery(Request $request, GalleryItem $gallery)
+    {
+        $data = $request->validate([
+            'title' => ['required', 'string', 'max:140'],
+            'category' => ['required', 'string', 'max:80'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:8192'],
+        ]);
+
+        $gallery->title = $data['title'];
+        $gallery->category = $data['category'];
+        if ($request->hasFile('image')) {
+            $this->deleteStored($gallery->image);
+            $gallery->image = '/storage/'.$request->file('image')->store('gallery', 'public');
+        }
+        $gallery->save();
+
+        return response()->json($gallery);
+    }
+
+    public function destroyGallery(GalleryItem $gallery)
+    {
+        $this->deleteStored($gallery->image);
+        $gallery->delete();
+
+        return response()->json(['message' => 'Photo deleted.']);
+    }
+
+    public function reorderGallery(Request $request)
+    {
+        $this->reorder(GalleryItem::class, $request);
+
+        return response()->json(['message' => 'Photo order saved.']);
+    }
+
+    public function updateVideo(Request $request, Video $video)
+    {
+        $data = $request->validate([
+            'title' => ['required', 'string', 'max:140'],
+            'url' => ['nullable', 'url', 'max:500'],
+            'video' => ['nullable', 'file', 'mimetypes:video/mp4,video/webm,video/quicktime', 'max:51200'],
+        ]);
+
+        $video->title = $data['title'];
+        if ($request->hasFile('video')) {
+            $this->deleteStored($video->src);
+            $video->src = '/storage/'.$request->file('video')->store('videos', 'public');
+        } elseif (! empty($data['url'])) {
+            $this->deleteStored($video->src);
+            $video->src = $data['url'];
+        }
+        $video->save();
+
+        return response()->json($video);
+    }
+
+    public function destroyVideo(Video $video)
+    {
+        $this->deleteStored($video->src);
+        $video->delete();
+
+        return response()->json(['message' => 'Video deleted.']);
+    }
+
+    public function reorderVideos(Request $request)
+    {
+        $this->reorder(Video::class, $request);
+
+        return response()->json(['message' => 'Video order saved.']);
+    }
+
+    public function storePost(Request $request)
+    {
+        $data = $this->postData($request, true);
+        $post = BlogPost::query()->create([
+            ...$data,
+            'slug' => $this->uniqueSlug($data['title']),
+            'image' => '/storage/'.$request->file('image')->store('blog', 'public'),
+            'banner_image' => '/storage/'.$request->file('banner_image')->store('blog', 'public'),
+            'sort' => BlogPost::query()->min('sort') === null ? 1 : ((int) BlogPost::query()->min('sort') - 1),
+        ]);
+
+        return response()->json($post, 201);
+    }
+
+    public function updatePost(Request $request, BlogPost $blogPost)
+    {
+        $data = $this->postData($request, false);
+        $blogPost->fill($data);
+        if ($request->hasFile('image')) {
+            $this->deleteStored($blogPost->image);
+            $blogPost->image = '/storage/'.$request->file('image')->store('blog', 'public');
+        }
+        if ($request->hasFile('banner_image')) {
+            $this->deleteStored($blogPost->banner_image);
+            $blogPost->banner_image = '/storage/'.$request->file('banner_image')->store('blog', 'public');
+        }
+        $blogPost->save();
+
+        return response()->json($blogPost);
+    }
+
+    public function destroyPost(BlogPost $blogPost)
+    {
+        $this->deleteStored($blogPost->image);
+        $this->deleteStored($blogPost->banner_image);
+        $blogPost->delete();
+
+        return response()->json(['message' => 'Post deleted.']);
+    }
+
+    public function reorderPosts(Request $request)
+    {
+        $this->reorder(BlogPost::class, $request);
+
+        return response()->json(['message' => 'Post order saved.']);
+    }
+
+    public function updateTeacher(Request $request, Teacher $teacher)
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'designation' => ['required', 'string', 'max:120'],
+            'department' => ['required', 'in:bba,bca,bed,jbt,teaching,office'],
+            'subject' => ['nullable', 'string', 'max:120'],
+            'qualification' => ['nullable', 'string', 'max:255'],
+            'experience' => ['nullable', 'string', 'max:40'],
+            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:8192'],
+        ]);
+
+        $teacher->fill([
+            'name' => $data['name'],
+            'designation' => $data['designation'],
+            'department' => $data['department'],
+            'subject' => $data['subject'] ?? null,
+            'qualification' => $data['qualification'] ?? null,
+            'experience' => $data['experience'] ?? null,
+        ]);
+        if ($request->hasFile('photo')) {
+            $this->deleteStored($teacher->photo);
+            $teacher->photo = '/storage/'.$request->file('photo')->store('teachers', 'public');
+        }
+        $teacher->save();
+
+        return response()->json($teacher);
+    }
+
+    public function destroyTeacher(Teacher $teacher)
+    {
+        $this->deleteStored($teacher->photo);
+        $teacher->delete();
+
+        return response()->json(['message' => 'Teacher deleted.']);
+    }
+
+    public function reorderTeachers(Request $request)
+    {
+        $this->reorder(Teacher::class, $request);
+
+        return response()->json(['message' => 'Teacher order saved.']);
+    }
+
+    private function postData(Request $request, bool $imageRequired): array
+    {
+        $data = $request->validate([
+            'title' => ['required', 'string', 'max:220'],
+            'category' => ['required', 'string', 'max:80'],
+            'excerpt' => ['required', 'string', 'max:400'],
+            'body' => ['required', 'string', 'max:8000'],
+            'alt' => ['nullable', 'string', 'max:160'],
+            'banner_alt' => ['nullable', 'string', 'max:160'],
+            'published_on' => ['required', 'date'],
+            'link_url' => ['nullable', 'string', 'max:500'],
+            'link_label' => ['nullable', 'string', 'max:80'],
+            'image' => [$imageRequired ? 'required' : 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:8192'],
+            'banner_image' => [$imageRequired ? 'required' : 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:8192'],
+        ]);
+
+        unset($data['image'], $data['banner_image']);
+        $data['alt'] = $data['alt'] ?? '';
+        $data['banner_alt'] = $data['banner_alt'] ?? '';
+        $data['link_url'] = $data['link_url'] ?: null;
+        $data['link_label'] = $data['link_label'] ?: null;
+
+        if ($data['link_url'] && ! preg_match('#^(https?://|/)#i', $data['link_url'])) {
+            abort(response()->json(['message' => 'Use a full https link or a site path starting with /.'], 422));
+        }
+
+        return $data;
+    }
+
+    private function uniqueSlug(string $title): string
+    {
+        $base = str($title)->slug()->limit(80, '')->toString() ?: 'post';
+        $slug = $base;
+        $step = 2;
+        while (BlogPost::query()->where('slug', $slug)->exists()) {
+            $slug = $base.'-'.$step;
+            $step += 1;
+        }
+
+        return $slug;
+    }
+
+    private function reorder(string $model, Request $request): void
+    {
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer'],
+        ]);
+
+        foreach (array_values($data['ids']) as $index => $id) {
+            $model::query()->where('id', $id)->update(['sort' => $index + 1]);
+        }
+    }
+
+    private function deleteStored(?string $path): void
+    {
+        if (! is_string($path) || ! str_starts_with($path, '/storage/')) {
+            return;
+        }
+
+        Storage::disk('public')->delete(substr($path, strlen('/storage/')));
     }
 }

@@ -1,6 +1,6 @@
 import { Link, useParams } from 'react-router-dom'
 import { useApi, useTitle } from '../api'
-import { Status } from '../components/ui'
+import { ArrowIcon, InnerHero, Status } from '../components/ui'
 
 const PHOTOS = {
   bed: '/programmes/bed.jpg',
@@ -14,103 +14,127 @@ export default function CourseDetail() {
   const { data, loading, error } = useApi(`/api/courses/${slug}`)
   useTitle(data?.name || 'Course')
 
+  const notes = data ? [
+    data.eligibility ? { title: 'Eligibility', text: data.eligibility } : null,
+    data.age_limit ? { title: 'Age limit', text: data.age_limit } : null,
+    data.careers ? { title: 'Careers', text: data.careers } : null,
+  ].filter(Boolean) : []
+
   return (
     <Status loading={loading} error={error}>
       {data && (
-        <>
-          <header className="page-hero is-light is-course">
-            <div className="wrap">
-              <p className="eyebrow">{data.code} · {data.duration}</p>
-              <h1>{data.name}</h1>
-              <p className="lede">{data.summary}</p>
-            </div>
-          </header>
-          <section className="study-desk">
-            <div className="wrap study-layout">
-              <div className="study-main">
-                <article className="study-copy">
-                  <p>{data.overview}</p>
-                  {data.careers && <p><strong>Careers. </strong>{data.careers}</p>}
-                  {data.eligibility && (
-                    <>
-                      <h2>Eligibility</h2>
-                      <p>{data.eligibility}</p>
-                    </>
-                  )}
-                  {data.age_limit && (
-                    <>
-                      <h2>Age limit</h2>
-                      <p>{data.age_limit}</p>
-                    </>
-                  )}
-                </article>
-                {(data.syllabus || []).length > 0 && (
-                  <div className="study-papers">
-                    <h2>What you study</h2>
-                    <div>
-                      {(data.syllabus || []).map((group) => (
-                        <article key={group.title}>
-                          <h3>{group.title}</h3>
-                          <ul>
-                            {group.papers.map((paper) => <li key={paper}>{paper}</li>)}
-                          </ul>
-                        </article>
-                      ))}
-                    </div>
-                  </div>
-                )}
-                <div className="study-fees">
-                  <h2>Published figures, to be confirmed with the office.</h2>
-                  {data.fees?.note && <p className="study-note">{data.fees.note}</p>}
-                  {(data.fees?.blocks || []).length > 0 && (
-                    <div className="study-tables">
-                      {(data.fees.blocks || []).map((block) => {
-                        const wide = block.rows.some((row) => row.length > 2)
-                        return (
-                          <div className={wide ? 'study-table is-wide' : 'study-table'} key={block.title}>
-                            <h3>{block.title}</h3>
-                            <div>
-                              <table>
-                                <tbody>
-                                  {block.rows.map((row, index) => (
-                                    <tr key={index} className={index === 0 && row.length > 2 ? 'is-head' : undefined}>
-                                      {row.map((cell, cellIndex) => <td key={cellIndex}>{cell}</td>)}
-                                    </tr>
-                                  ))}
-                                </tbody>
-                              </table>
-                            </div>
-                          </div>
-                        )
-                      })}
-                    </div>
-                  )}
-                </div>
+        <div className="ab-page in-page">
+          <InnerHero
+            image={PHOTOS[data.slug] || '/banner/class.jpg'}
+            position="center"
+            eyebrow={`${data.code} · ${data.duration}`}
+            title={data.name}
+            lede={data.summary}
+            action={(
+              <Link className="ab-cta" to="/admission">
+                Admission enquiry
+                <ArrowIcon />
+              </Link>
+            )}
+          >
+            <aside className="ab-apply">
+              <p>{data.code}</p>
+              <h2>{data.duration}</h2>
+              <ul>
+                <li><span>Seats</span><strong>{data.seats}</strong></li>
+                <li><span>Programme</span><strong>{data.code}</strong></li>
+                {(data.highlights || []).map((item) => (
+                  <li key={item}><span>{item}</span></li>
+                ))}
+              </ul>
+              <Link className="ab-cta ab-cta-block" to="/admission">
+                Apply now
+                <ArrowIcon />
+              </Link>
+              {data.syllabus_url && (
+                <a className="in-text-link" href={data.syllabus_url} target="_blank" rel="noreferrer">Syllabus PDF</a>
+              )}
+              <Link className="in-text-link" to="/courses">All programmes</Link>
+            </aside>
+          </InnerHero>
+
+          <section className="ab-story">
+            <div className="wrap ab-story-grid">
+              <div className="ab-story-copy">
+                <h2>{data.name}</h2>
+                <p className="ab-lead">{data.summary}</p>
+                <p>{data.overview}</p>
               </div>
-              <aside className="study-side">
-                <span className="study-photo">
-                  <img src={PHOTOS[data.slug] || '/gallery/07.jpg'} alt="" />
-                  <em>{data.code}</em>
-                </span>
-                <div className="study-side-body">
-                  <dl>
-                    <div><dt>Duration</dt><dd>{data.duration}</dd></div>
-                    <div><dt>Seats</dt><dd>{data.seats}</dd></div>
-                    <div><dt>Programme</dt><dd>{data.code}</dd></div>
-                  </dl>
-                  <ul className="study-chips">
-                    {(data.highlights || []).map((item) => <li key={item}>{item}</li>)}
-                  </ul>
-                  <Link className="btn btn-red" to="/admission">Admission enquiry</Link>
-                  {data.syllabus_url && (
-                    <a className="btn study-pdf" href={data.syllabus_url} target="_blank" rel="noreferrer">Syllabus PDF</a>
-                  )}
-                  <Link className="study-all" to="/courses">All programmes</Link>
-                </div>
-              </aside>
+              <figure className="in-photo">
+                <img src={PHOTOS[data.slug] || '/banner/class.jpg'} alt={data.name} />
+              </figure>
             </div>
           </section>
-        </>
+
+          {notes.length > 0 && (
+            <section className="ab-edge" aria-labelledby="course-notes">
+              <div className="wrap ab-edge-layout">
+                <header>
+                  <p>{data.code}</p>
+                  <h2 id="course-notes">Before you apply</h2>
+                  <p>Eligibility and the path after the programme.</p>
+                </header>
+                <ol>
+                  {notes.map((item, index) => (
+                    <li key={item.title}>
+                      <span>{String(index + 1).padStart(2, '0')}</span>
+                      <h3>{item.title}</h3>
+                      <p>{item.text}</p>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            </section>
+          )}
+
+          {(data.syllabus || []).length > 0 && (
+            <section className="ab-bodies" aria-labelledby="course-study">
+              <div className="wrap">
+                <h2 id="course-study">What you study</h2>
+                <div className="in-papers">
+                  {(data.syllabus || []).map((group) => (
+                    <article key={group.title}>
+                      <h3>{group.title}</h3>
+                      <ul>
+                        {group.papers.map((paper) => <li key={paper}>{paper}</li>)}
+                      </ul>
+                    </article>
+                  ))}
+                </div>
+              </div>
+            </section>
+          )}
+
+          <section className="in-fees" aria-labelledby="course-fees">
+            <div className="wrap">
+              <h2 id="course-fees">Published figures, to be confirmed with the office.</h2>
+              {data.fees?.note && <p>{data.fees.note}</p>}
+              <div className="in-fee-grid">
+                {(data.fees?.blocks || []).map((block) => (
+                  <article key={block.title}>
+                    <h3>{block.title}</h3>
+                    <table>
+                      <tbody>
+                        {(block.rows || []).map((row, index) => (
+                          <tr key={index}>
+                            {(Array.isArray(row) ? row : [row]).map((cell, cellIndex) => (
+                              <td key={cellIndex}>{cell}</td>
+                            ))}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </article>
+                ))}
+              </div>
+            </div>
+          </section>
+        </div>
       )}
     </Status>
   )

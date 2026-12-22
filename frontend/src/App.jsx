@@ -8,6 +8,10 @@ import Admission from './pages/Admission'
 import Academics from './pages/Academics'
 import Campus from './pages/Campus'
 import Gallery from './pages/Gallery'
+import Videos from './pages/Videos'
+import Press from './pages/Press'
+import Blog from './pages/Blog'
+import BlogPost from './pages/BlogPost'
 import Reviews from './pages/Reviews'
 import Contact from './pages/Contact'
 import Community from './pages/Community'
@@ -31,6 +35,10 @@ export default function App() {
         <Route path="community" element={<Community />} />
         <Route path="attendance" element={<Attendance />} />
         <Route path="gallery" element={<Gallery />} />
+        <Route path="gallery/videos" element={<Videos />} />
+        <Route path="gallery/press" element={<Press />} />
+        <Route path="blog" element={<Blog />} />
+        <Route path="blog/:slug" element={<BlogPost />} />
         <Route path="reviews" element={<Reviews />} />
         <Route path="contact" element={<Contact />} />
         <Route path="office" element={<Office />} />

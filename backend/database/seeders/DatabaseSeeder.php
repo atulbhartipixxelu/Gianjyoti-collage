@@ -76,7 +76,7 @@ class DatabaseSeeder extends Seeder
                 'Gian Jyoti B.Ed. College, Rajol, is about 10 km from Kangra on the Pathankot–Mandi National Highway, and about 4 km from Gaggal towards Pathankot. The college sits in the picturesque beauty of the Dhauladhar range. Regular bus services run from Kangra, Dharamshala, Nurpur, Palampur and Dehra, and the railway station and airport are about 2 km from the campus.',
             ],
             'recognition' => 'The college received recognition from the National Council for Teacher Education (NCTE) on 5 July 2003, and affiliation to run B.Ed. classes from Himachal Pradesh University, Shimla. Admission to B.Ed. is strictly on the entrance test conducted by H.P. University. Of the 100 seats, 40 are for the Arts stream, 30 for the Medical stream and 30 for the Non-Medical stream.',
-            'campus_note' => 'The campus at Rajol is spread over an area of over 3 acres, including the main building, hostel, cafeteria, garden and sports facilities. Teaching happens in 20+ classrooms and 10+ tutorial rooms, with two specialised laboratories, two computer centres with high-speed internet, a seminar hall and a large library. The entire campus is Wi-Fi enabled.',
+            'campus_note' => 'The campus at Rajol is spread over an area of over 3 acres, including the main building, cafeteria, garden and sports facilities. Teaching happens in 20+ classrooms and 10+ tutorial rooms, with two specialised laboratories, two computer centres with high-speed internet, a seminar hall and a large library. The entire campus is Wi-Fi enabled.',
             'stats' => [
                 ['value' => '2003', 'label' => 'Started'],
                 ['value' => '3+', 'label' => 'Acre campus'],
@@ -131,10 +131,9 @@ class DatabaseSeeder extends Seeder
             ['sort' => 2, 'title' => 'Equipped laboratories', 'description' => 'Furnished IT labs and other departmental laboratories are maintained as per university norms.'],
             ['sort' => 3, 'title' => 'Library & information centre', 'description' => 'A large, computerised library holds books on education and general subjects, with a reading room for students.'],
             ['sort' => 4, 'title' => 'Playground', 'description' => 'Open space on the 3-acre campus is kept for garden and sports. The college has a reputation in sports and cultural activities.'],
-            ['sort' => 5, 'title' => 'Cafeteria', 'description' => 'A cafeteria sits within the campus alongside the main building, hostel and garden.'],
-            ['sort' => 6, 'title' => 'College hostel', 'description' => 'Hostel accommodation is part of the Rajol campus for students who need to stay.'],
-            ['sort' => 7, 'title' => 'Common rooms', 'description' => 'Separate girls’ and boys’ common rooms, a waiting area and a staff room are part of the building.'],
-            ['sort' => 8, 'title' => 'Classrooms & seminar hall', 'description' => '20+ classrooms and 10+ tutorial rooms are furnished and ventilated. Each section has its own classroom, and the campus includes a seminar hall.'],
+            ['sort' => 5, 'title' => 'Cafeteria', 'description' => 'A cafeteria sits within the campus alongside the main building and garden.'],
+            ['sort' => 6, 'title' => 'Common rooms', 'description' => 'Separate girls’ and boys’ common rooms, a waiting area and a staff room are part of the building.'],
+            ['sort' => 7, 'title' => 'Classrooms & seminar hall', 'description' => '20+ classrooms and 10+ tutorial rooms are furnished and ventilated. Each section has its own classroom, and the campus includes a seminar hall.'],
         ];
     }
 

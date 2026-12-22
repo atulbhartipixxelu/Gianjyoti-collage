@@ -12,7 +12,9 @@ class Teacher extends Model
         'department',
         'subject',
         'qualification',
+        'experience',
         'photo',
+        'photo_focus',
         'sort',
     ];
 }

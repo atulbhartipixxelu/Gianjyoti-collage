@@ -7,96 +7,105 @@ const menus = [
     label: 'About Us',
     to: '/about',
     blurb: 'A college in the Dhauladhar, running since October 2003.',
+    lead: 'How Gian Jyoti began, and where the campus sits.',
     panel: {
-      title: 'A campus in the Dhauladhar, open since 2003.',
-      action: 'Read the college story',
+      title: 'A campus at Rajol, open since October 2003.',
+      action: 'Read about the college',
       to: '/about',
       mark: '03',
     },
     items: [
-      { to: '/about', label: 'Introduction', note: 'How Gian Jyoti began, and where the campus sits.', icon: 'campus' },
-      { to: '/about#chairman', label: 'Message from Chairman', note: 'Late Shri Vidya Sagar Chaudhary, Founder.', icon: 'user' },
-      { to: '/about#principal', label: 'Message from Principal', note: 'Vijayata Chaudhary.', icon: 'message' },
-      { to: '/about#director', label: 'Message from Managing Director', note: 'Varinder Chaudhary.', icon: 'users' },
+      { to: '/about', label: 'About College', note: 'How Gian Jyoti began, and where the campus sits.', icon: 'campus' },
+      { to: '/about#principal', label: "Principal's Message", note: 'Vijayata Chaudhary.', icon: 'message' },
+      { to: '/#vision', label: 'Vision & Mission', note: 'Make education simple, and see what students can become.', icon: 'target' },
+    ],
+  },
+  {
+    label: 'Staff',
+    to: '/community',
+    blurb: 'Faculty and the people who run the campus.',
+    lead: 'Faculty listed by department.',
+    panel: {
+      title: 'Faculty and the people who run the campus.',
+      action: 'See the staff list',
+      to: '/community',
+      mark: '02',
+    },
+    items: [
+      { to: '/community#teaching', label: 'Teaching Staff', note: 'Faculty published by the college.', icon: 'user' },
+      { to: '/community#non-teaching', label: 'Non-Teaching Staff', note: 'Office, library, labs and campus support.', icon: 'users' },
     ],
   },
   {
     label: 'Admission',
     to: '/admission',
-    blurb: 'Tests, papers, and the rules for a seat.',
+    blurb: 'Courses, eligibility, and the syllabus.',
+    lead: 'B.Ed., J.B.T., BCA and BBA.',
     panel: {
-      title: 'Ready to begin your journey at Rajol?',
+      title: 'Courses, eligibility and the syllabus.',
       action: 'Talk to the admission desk',
       to: '/admission',
-      mark: '03',
+      mark: '04',
     },
     items: [
-      { to: '/admission#instruction', label: 'Admission Instruction', note: 'Certificates, photos, and what to submit.', icon: 'clipboard' },
-      { to: '/academics#rules', label: 'General Rules', note: 'Attendance, leave, and the identity card.', icon: 'list' },
-      { to: '/admission#criteria', label: 'Admission Criteria', note: 'B.Ed., J.B.T., BBA and BCA.', icon: 'check' },
+      { to: '/courses', label: 'Course Offered', note: 'B.Ed., J.B.T., BCA and BBA.', icon: 'book' },
+      { to: '/community#placement', label: 'Prospects', note: 'Placement cell, interviews and counselling.', icon: 'briefcase' },
+      { to: '/admission#criteria', label: 'Eligibility Criteria', note: 'Entrance tests and qualifying marks.', icon: 'check' },
+      { to: '/courses', label: 'Syllabus', note: 'Each programme page carries its syllabus.', icon: 'clipboard' },
     ],
   },
-  {
-    label: 'Academics',
-    to: '/academics',
-    blurb: 'Classes, conduct, and how students are assessed.',
-    panel: {
-      title: 'How learning and assessment work here.',
-      action: 'See how classes run',
-      to: '/academics',
-      mark: '03',
-    },
-    items: [
-      { to: '/academics#learning', label: 'Learning Methodology', note: 'Group work, seminars, and presentation.', icon: 'book' },
-      { to: '/academics#evaluation', label: 'Academic Evaluation', note: 'House examinations and internal marks.', icon: 'chart' },
-      { to: '/academics#conduct', label: 'Code of Conduct', note: 'Dress, phones, ragging, and discipline.', icon: 'shield' },
-      { to: '/academics#redress', label: 'Redress of Student Regulations', note: 'The student grievance committee.', icon: 'scale' },
-      { to: '/attendance', label: 'Punch', note: 'How attendance is kept on campus.', icon: 'clock' },
-    ],
-  },
-  {
-    label: 'Our Community',
-    to: '/community',
-    blurb: 'Teachers, the office, placement, and student bodies.',
-    panel: {
-      title: 'The people who keep this college running.',
-      action: 'Meet the campus',
-      to: '/community',
-      mark: '03',
-    },
-    items: [
-      { to: '/community#bba-staff', label: 'BBA Staff', note: 'The management programme.', icon: 'briefcase' },
-      { to: '/community#non-teaching', label: 'Non Teaching Staff', note: 'Office, library, and campus support.', icon: 'id' },
-      { to: '/community#teaching', label: 'Teaching Department', note: 'Classrooms across the college.', icon: 'board' },
-      { to: '/community#bca-staff', label: 'BCA Staff', note: 'Computer applications.', icon: 'monitor' },
-      { to: '/community#bed-staff', label: 'B. Ed. Staff', note: 'Teacher education.', icon: 'book' },
-      { to: '/community#jbt-staff', label: 'J.B.T. Staff', note: 'Elementary teacher training.', icon: 'pencil' },
-      { to: '/community#placement', label: 'Placement Cell', note: 'Training, interviews, and counselling.', icon: 'target' },
-      { to: '/community#caste', label: 'Caste Discrimination', note: 'The college lists this committee.', icon: 'scale' },
-      { to: '/community#csca', label: 'C. S. C. A.', note: 'College students’ central association.', icon: 'users' },
-    ],
-  },
-  { label: 'Affiliations', to: '/affiliations' },
   {
     label: 'Courses',
     to: '/courses',
     blurb: 'Four programmes. One campus at Rajol.',
+    lead: 'B.Ed., D.El.Ed, BCA and BBA.',
     panel: {
-      title: 'Four programmes. One campus at Rajol.',
+      title: 'B.Ed., D.El.Ed, BCA and BBA at Rajol.',
       action: 'Browse the programmes',
       to: '/courses',
       mark: '04',
     },
     items: [
-      { to: '/courses/bca', label: 'BCA Programme', note: 'Three years in software, networking, and the web.', icon: 'monitor' },
-      { to: '/courses/bba', label: 'BBA Programme', note: 'Six semesters for corporate careers.', icon: 'briefcase' },
-      { to: '/courses/bed', label: 'B. Ed Programme', note: 'Teacher education with H.P. University.', icon: 'book' },
-      { to: '/courses/jbt', label: 'J.B.T. Programme', note: 'Two years with the H.P. Board, Dharamshala.', icon: 'pencil' },
+      { to: '/courses/bed', label: 'B.Ed', note: 'Teacher education with H.P. University.', icon: 'book' },
+      { to: '/courses/jbt', label: 'D.El.Ed', note: 'The J.B.T. programme, with the H.P. Board, Dharamshala.', icon: 'pencil' },
+      { to: '/courses/bca', label: 'BCA', note: 'Three years in software, networking and the web.', icon: 'monitor' },
+      { to: '/courses/bba', label: 'BBA', note: 'Six semesters for corporate careers.', icon: 'briefcase' },
     ],
   },
-  { label: 'Infrastructure', to: '/campus' },
-  { label: 'Gallery', to: '/gallery' },
-  { label: 'Review', to: '/reviews' },
+  {
+    label: 'Gallery',
+    to: '/gallery',
+    blurb: 'The campus, in photographs.',
+    lead: 'Campus photographs.',
+    panel: {
+      title: 'The campus, in photographs.',
+      action: 'Open the gallery',
+      to: '/gallery',
+      mark: '04',
+    },
+    items: [
+      { to: '/campus', label: 'Infrastructure', note: 'Three acres, classrooms, labs and a library.', icon: 'campus' },
+      { to: '/gallery', label: 'Photos', note: 'Campus photographs.', icon: 'image' },
+      { to: '/gallery/videos', label: 'Videos', note: 'Films the college has added.', icon: 'play' },
+      { to: '/gallery/press', label: 'Press Coverage', note: 'Photographs the college has published.', icon: 'board' },
+    ],
+  },
+  {
+    label: 'Activities',
+    to: '/gallery',
+    blurb: 'Campus activities at Rajol.',
+    lead: 'Campus activity photographs.',
+    panel: {
+      title: 'Campus activities at Rajol.',
+      action: 'See campus photographs',
+      to: '/gallery',
+      mark: '02',
+    },
+    items: [
+      { to: '/gallery', label: 'NCC', note: 'Campus activity photographs.', icon: 'shield' },
+      { to: '/gallery', label: 'NSS', note: 'Campus activity photographs.', icon: 'users' },
+    ],
+  },
   { label: 'Contact Us', to: '/contact' },
 ]
 
@@ -112,47 +121,23 @@ export default function Header() {
 
   return (
     <header className="site-header">
-      <div className="utility">
-        <div className="utility-group">
-          <span><Pin /> Rajol, Kangra (H.P)</span>
-          <a href="mailto:gianjyoti@ymail.com"><Mail /> gianjyoti@ymail.com</a>
-          <a href="tel:+919218431945"><Phone /> 92184-31945</a>
-        </div>
-        <div className="utility-group">
-          <Link to="/attendance">Online Attendance</Link>
-          <Link to="/campus">Campus</Link>
-          <Link to="/contact">Book a Tour</Link>
-          <span className="socials" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><path d="M14.2 8.2H16.5V5.5h-2.3C12 5.5 10.6 7 10.6 9.2V11H8.2v2.6h2.4V20h2.8v-6.4h2.3l.6-2.6h-2.9V9.4c0-.6.4-1.2 1-1.2z" /></svg>
-            <svg viewBox="0 0 24 24"><path d="M6.5 6.5l11 11m0-11l-11 11" /></svg>
-            <svg viewBox="0 0 24 24"><path d="M10 8.2v7.6L17.2 12 10 8.2z" /></svg>
-          </span>
-        </div>
-      </div>
-
-      <div className="midbar">
+      <div className="head-shell">
         <Link to="/" className="brand" aria-label="Gian Jyoti home">
           <img src="/logo-header.png" alt="Gian Jyoti Institute of Bachelor Education" />
         </Link>
-        <div className="ticker" aria-label="Scholarships for admission in BBA">
-          <div className="ticker-track">
-            {Array.from({ length: 8 }).map((_, index) => (
-              <span key={index}>Scholarships for Admission in BBA</span>
-            ))}
+        <div className="head-side">
+          <div className="utility">
+            <div className="utility-group">
+              <Link to="/attendance">Online Attendance</Link>
+              <Link to="/campus">Campus</Link>
+            </div>
+            <span className="socials" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M14.2 8.2H16.5V5.5h-2.3C12 5.5 10.6 7 10.6 9.2V11H8.2v2.6h2.4V20h2.8v-6.4h2.3l.6-2.6h-2.9V9.4c0-.6.4-1.2 1-1.2z" /></svg>
+              <svg viewBox="0 0 24 24"><path d="M6.5 6.5l11 11m0-11l-11 11" /></svg>
+              <svg viewBox="0 0 24 24"><path d="M10 8.2v7.6L17.2 12 10 8.2z" /></svg>
+            </span>
           </div>
-        </div>
-        <Link className="review-pill" to="/reviews">Submit Your Review</Link>
-        <button
-          className="nav-toggle"
-          aria-expanded={open}
-          aria-label={open ? 'Close menu' : 'Open menu'}
-          onClick={() => setOpen((value) => !value)}
-        >
-          <i /><i /><i />
-        </button>
-      </div>
-
-      <div className="mainnav-wrap">
+          <div className="navrow">
         <nav className={open ? 'mainnav open' : 'mainnav'} aria-label="Primary">
           {menus.map((item) => {
             if (!item.items) {
@@ -177,33 +162,60 @@ export default function Header() {
                 />
                 <div className="mega">
                   <div className="mega-layout">
-                    <div className="mega-links">
-                      {item.items.map((link) => (
-                        <Link key={link.to} to={link.to}>
-                          <MegaGlyph name={link.icon} />
-                          <span>
-                            <strong>{link.label}</strong>
-                            <small>{link.note}</small>
-                          </span>
+                    <div className="mega-inner">
+                      <div className="mega-intro">
+                        <p>{item.label}</p>
+                        <strong>{item.blurb}</strong>
+                        <span>{item.lead}</span>
+                        <Link className="mega-more" to={item.panel.to}>
+                          {item.panel.action}
+                          <i aria-hidden="true">→</i>
                         </Link>
-                      ))}
+                        <svg className="mega-hills" viewBox="0 0 280 90" aria-hidden="true">
+                          <path d="M0 78 38 46l28 18 34-40 30 28 26-16 32 30 28-22 64 34v12H0z" />
+                          <path fill="none" d="M18 78c8-16 18-16 26 0M52 78c6-12 14-12 20 0M168 78c7-14 16-14 24 0" />
+                        </svg>
+                      </div>
+                      <div className={`mega-links is-${item.items.length}`}>
+                        {item.items.map((link) => (
+                          <Link key={link.label} to={link.to}>
+                            <MegaGlyph name={link.icon} />
+                            <span>
+                              <strong>{link.label}</strong>
+                              <small>{link.note}</small>
+                            </span>
+                            <span className="mega-chevron" aria-hidden="true">›</span>
+                          </Link>
+                        ))}
+                      </div>
+                      <aside className="mega-card">
+                        <img src="/banner/campus.jpg" alt="Banner photo" />
+                        <strong>{item.panel.title}</strong>
+                        <Link to={item.panel.to} aria-label={item.panel.action}>
+                          <i aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+                          </i>
+                        </Link>
+                      </aside>
                     </div>
-                    <aside className="mega-card">
-                      <span className="mega-mark" aria-hidden="true">{item.panel.mark}</span>
-                      <strong>{item.panel.title}</strong>
-                      <Link to={item.panel.to}>
-                        <span>{item.panel.action}</span>
-                        <i aria-hidden="true">
-                          <svg viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8" /></svg>
-                        </i>
-                      </Link>
-                    </aside>
                   </div>
                 </div>
               </div>
             )
           })}
         </nav>
+        <a className="head-phone" href="tel:+919218431945">92184-31945</a>
+        <Link className="apply-now" to="/admission">Apply Now</Link>
+        <button
+          className="nav-toggle"
+          aria-expanded={open}
+          aria-label={open ? 'Close menu' : 'Open menu'}
+          onClick={() => setOpen((value) => !value)}
+        >
+          <i /><i /><i />
+        </button>
+          </div>
+        </div>
       </div>
     </header>
   )
@@ -318,6 +330,19 @@ const iconShapes = {
       <path d="M12.8 6.6 17.4 11.2" />
     </>
   ),
+  image: (
+    <>
+      <rect x="4" y="5" width="16" height="14" rx="2" />
+      <circle cx="9" cy="10" r="1.4" />
+      <path d="m4 16 4.2-3.4 3 2.4 2.6-2.2L20 16" />
+    </>
+  ),
+  play: (
+    <>
+      <circle cx="12" cy="12" r="8" />
+      <path d="M10.2 9.2v5.6L15.4 12z" />
+    </>
+  ),
 }
 
 function MegaGlyph({ name }) {
@@ -330,18 +355,3 @@ function MegaGlyph({ name }) {
   )
 }
 
-function Pin() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-7.2 7-12a7 7 0 1 0-14 0c0 4.8 7 12 7 12z" /><circle cx="12" cy="10" r="2.2" /></svg>
-  )
-}
-function Mail() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M4 7l8 6 8-6" /></svg>
-  )
-}
-function Phone() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h4l1.5 4-2.2 1.4a12 12 0 0 0 5.3 5.3L17 11.5 21 13v4a2 2 0 0 1-2.2 2A16 16 0 0 1 5 5.2 2 2 0 0 1 7 3z" /></svg>
-  )
-}

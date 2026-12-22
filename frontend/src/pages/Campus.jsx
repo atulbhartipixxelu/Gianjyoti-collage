@@ -1,6 +1,5 @@
-import { Link } from 'react-router-dom'
 import { useApi, useTitle } from '../api'
-import { PageHero, Status } from '../components/ui'
+import { InnerCta, InnerHero, ProgrammeCard, Status } from '../components/ui'
 
 export default function Campus() {
   useTitle('Campus')
@@ -17,44 +16,68 @@ function CampusView({ data }) {
   const photo = data.gallery.find((item) => item.category === 'Campus') || data.gallery[0]
 
   return (
-    <>
-      <PageHero
-        className="is-light"
-        kicker="Infrastructure"
+    <div className="ab-page in-page">
+      <InnerHero
+        image="/banner/campus.jpg"
+        position="center"
+        eyebrow="Infrastructure"
         title="Three acres under the Dhauladhar."
         lede={data.college.campus_note}
-      />
-      <section className="grounds-desk">
+        action={<InnerCta to="/contact">Ask about a tour</InnerCta>}
+      >
+        <ProgrammeCard />
+      </InnerHero>
+      <section className="ab-bodies" aria-label="Campus figures">
         <div className="wrap">
-          <ul className="grounds-stats">
+          <ul>
             {data.college.stats.map((stat) => (
               <li key={stat.label}>
-                <strong>{stat.value}</strong>
-                <span>{stat.label}</span>
+                <div className="in-stat">
+                  <strong>{stat.value}</strong>
+                  <span>{stat.label}</span>
+                </div>
               </li>
             ))}
           </ul>
-          {photo && (
-            <figure className="grounds-photo">
+        </div>
+      </section>
+      {photo && (
+        <section className="ab-story">
+          <div className="wrap ab-story-grid">
+            <div className="ab-story-copy">
+              <h2>The Rajol campus</h2>
+              <p className="ab-lead">{photo.title}</p>
+              <p>{data.college.campus_note}</p>
+            </div>
+            <figure className="in-photo">
               <img src={photo.image} alt={photo.title} />
-              <figcaption>{photo.title}</figcaption>
             </figure>
-          )}
-          <div className="grounds-grid">
+          </div>
+        </section>
+      )}
+      <section className="ab-edge" aria-labelledby="grounds-title">
+        <div className="wrap ab-edge-layout">
+          <header>
+            <p>Rajol, Kangra</p>
+            <h2 id="grounds-title">On the campus</h2>
+            <p>Rooms, labs, and the grounds students use.</p>
+          </header>
+          <ol>
             {data.facilities.map((item, index) => (
-              <article key={item.id}>
+              <li key={item.id}>
                 <span>{String(index + 1).padStart(2, '0')}</span>
                 <h3>{item.title}</h3>
                 <p>{item.description}</p>
-              </article>
+              </li>
             ))}
-          </div>
-          <Link className="grounds-more" to="/contact">
-            Ask about hostel or a tour
-            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
-          </Link>
+          </ol>
         </div>
       </section>
-    </>
+      <section className="ab-story">
+        <div className="wrap">
+          <InnerCta to="/contact">Ask about a tour</InnerCta>
+        </div>
+      </section>
+    </div>
   )
 }

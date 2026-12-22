@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useApi, useTitle } from '../api'
-import { PageHero, Status } from '../components/ui'
+import { InnerCta, InnerHero, ProgrammeCard, Status } from '../components/ui'
 
 const PHOTOS = {
   bed: '/programmes/bed.jpg',
@@ -18,33 +18,37 @@ export default function Courses() {
   const { data, loading, error } = useApi('/api/courses')
 
   return (
-    <>
-      <PageHero
-        className="is-light"
-        kicker="Courses"
+    <div className="ab-page in-page">
+      <InnerHero
+        image="/banner/class.jpg"
+        eyebrow="Courses"
         title="B.Ed., J.B.T., BCA and BBA."
         lede="Gian Jyoti is known for B.Ed. and J.B.T. In 2009 the college added two professional degrees: BCA and BBA."
-      />
-      <section className="study-desk">
+        action={<InnerCta to="/admission">Apply now</InnerCta>}
+      >
+        <ProgrammeCard />
+      </InnerHero>
+      <section className="ab-story" id="programmes">
         <div className="wrap">
+          <div className="in-head">
+            <h2>Programmes on one campus</h2>
+            <p className="ab-lead">B.Ed., J.B.T., BCA and BBA are taught at Rajol.</p>
+          </div>
           <Status loading={loading} error={error}>
-            <div className="study-list">
+            <div className="in-course-list">
               {data?.map((course) => (
-                <Link key={course.slug} to={`/courses/${course.slug}`} className="study-card">
-                  <span className="study-photo">
-                    <img src={PHOTOS[course.slug] || '/gallery/07.jpg'} alt="" />
+                <Link key={course.slug} to={`/courses/${course.slug}`} className="in-course">
+                  <span className="in-course-photo">
+                    <img src={PHOTOS[course.slug] || '/banner/class.jpg'} alt={course.name} />
                     <em>{course.code}</em>
                   </span>
-                  <span className="study-body">
-                    <h2>{course.name}</h2>
+                  <span className="in-course-body">
+                    <h3>{course.name}</h3>
                     <p>{course.summary}</p>
                     <ul>
                       {(course.highlights || []).map((item) => <li key={item}>{item}</li>)}
                     </ul>
-                    <strong>
-                      {seatLabel(course.seats)}
-                      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-                    </strong>
+                    <strong>{seatLabel(course.seats)}</strong>
                   </span>
                 </Link>
               ))}
@@ -52,6 +56,6 @@ export default function Courses() {
           </Status>
         </div>
       </section>
-    </>
+    </div>
   )
 }

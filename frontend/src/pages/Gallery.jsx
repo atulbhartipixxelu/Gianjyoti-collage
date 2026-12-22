@@ -1,11 +1,10 @@
 import { useMemo, useState } from 'react'
 import { useApi, useTitle } from '../api'
-import { PageHero, Status } from '../components/ui'
+import { InnerCta, InnerHero, ProgrammeCard, Status } from '../components/ui'
 
 export default function Gallery() {
-  useTitle('Gallery')
+  useTitle('Photos')
   const { data, loading, error } = useApi('/api/gallery')
-  const videos = useApi('/api/videos')
   const [filter, setFilter] = useState('All')
   const categories = useMemo(() => {
     const names = new Set((data || []).map((item) => item.category))
@@ -14,27 +13,38 @@ export default function Gallery() {
   const visible = (data || []).filter((item) => filter === 'All' || item.category === filter)
 
   return (
-    <>
-      <PageHero
-        className="is-light"
-        kicker="Gallery"
+    <div className="ab-page in-page">
+      <InnerHero
+        image="/banner/campus.jpg"
+        position="center"
+        eyebrow="Photos"
         title="The world of Gian Jyoti, through the lens."
         lede="Campus steps, poster-making, and the days the college chose to remember."
-      />
-      <section className="lens-desk">
+        action={<InnerCta href="#photos">See the photos</InnerCta>}
+      >
+        <ProgrammeCard />
+      </InnerHero>
+      <section className="ab-story" id="photos">
         <div className="wrap">
           <Status loading={loading} error={error}>
-            <div className="lens-chips">
+            <div className="ab-tabs" role="tablist" aria-label="Photo sets">
               {categories.map((name) => (
-                <button key={name} type="button" className={name === filter ? 'on' : ''} onClick={() => setFilter(name)}>
+                <button
+                  key={name}
+                  type="button"
+                  role="tab"
+                  aria-selected={name === filter}
+                  className={name === filter ? 'is-active' : ''}
+                  onClick={() => setFilter(name)}
+                >
                   {name}
                 </button>
               ))}
             </div>
-            {visible.length === 0 ? <p className="lens-empty">No photos in this set.</p> : (
-              <div className="lens-grid">
+            {visible.length === 0 ? <p className="in-note">No photos in this set.</p> : (
+              <div className="in-gallery">
                 {visible.map((item) => (
-                  <figure key={item.id} className="lens-card">
+                  <figure key={item.id}>
                     <img src={item.image} alt={item.title} />
                     <figcaption>
                       <span>{item.category}</span>
@@ -44,33 +54,9 @@ export default function Gallery() {
                 ))}
               </div>
             )}
-            {(videos.data || []).length > 0 && (
-              <>
-                <h2 className="lens-videos-title">Videos</h2>
-                <div className="lens-videos">
-                  {(videos.data || []).map((item) => (
-                    <figure key={item.id}>
-                      <VideoFrame src={item.src} title={item.title} />
-                      <figcaption>{item.title}</figcaption>
-                    </figure>
-                  ))}
-                </div>
-              </>
-            )}
           </Status>
         </div>
       </section>
-    </>
+    </div>
   )
-}
-
-function VideoFrame({ src, title }) {
-  const match = String(src).match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/))([\w-]+)/)
-  if (match) {
-    return <iframe title={title} src={`https://www.youtube.com/embed/${match[1]}`} allowFullScreen />
-  }
-  if (/\.(mp4|webm|mov)(\?|$)/i.test(src) || src.startsWith('/storage/')) {
-    return <video src={src} controls />
-  }
-  return <a href={src}>{title}</a>
 }

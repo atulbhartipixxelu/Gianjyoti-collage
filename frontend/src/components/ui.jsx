@@ -1,5 +1,72 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { api } from '../api'
+
+const PROGRAMMES = [
+  { to: '/courses/bed', label: 'B.Ed. — Bachelor of Education' },
+  { to: '/courses/jbt', label: 'J.B.T. — Elementary training' },
+  { to: '/courses/bca', label: 'BCA — Computer applications' },
+  { to: '/courses/bba', label: 'BBA — Business administration' },
+]
+
+export function ArrowIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+      <path d="M4 12h15m-6-6 6 6-6 6" />
+    </svg>
+  )
+}
+
+export function InnerCta({ to, href, children }) {
+  const content = (
+    <>
+      {children}
+      <ArrowIcon />
+    </>
+  )
+  if (href) return <a className="ab-cta" href={href}>{content}</a>
+  return <Link className="ab-cta" to={to}>{content}</Link>
+}
+
+export function ProgrammeCard() {
+  return (
+    <aside className="ab-apply">
+      <p>Apply today for</p>
+      <h2>Gian Jyoti programmes</h2>
+      <ul>
+        {PROGRAMMES.map((item) => (
+          <li key={item.to}>
+            <Link to={item.to}>{item.label}</Link>
+          </li>
+        ))}
+      </ul>
+      <Link className="ab-cta ab-cta-block" to="/admission">
+        Apply now
+        <ArrowIcon />
+      </Link>
+    </aside>
+  )
+}
+
+export function InnerHero({ image, position = '72% center', eyebrow, title, lede, action, children }) {
+  return (
+    <section
+      className="ab-hero is-inner"
+      style={{ backgroundImage: `url('${image}')`, backgroundPosition: position }}
+    >
+      <div className="ab-hero-shade" />
+      <div className="wrap ab-hero-grid">
+        <div className="ab-hero-copy">
+          <span className="ab-eyebrow">{eyebrow}</span>
+          <h1>{title}</h1>
+          {lede ? <p>{lede}</p> : null}
+          {action}
+        </div>
+        {children}
+      </div>
+    </section>
+  )
+}
 
 export function PageHero({ kicker, title, lede, className = '' }) {
   return (
@@ -14,9 +81,7 @@ export function PageHero({ kicker, title, lede, className = '' }) {
 }
 
 export function Status({ loading, error, children }) {
-  if (loading) {
-    return <div className="status"><span className="lamp" /> Loading the campus…</div>
-  }
+  if (loading) return null
   if (error) {
     return (
       <div className="status error">
