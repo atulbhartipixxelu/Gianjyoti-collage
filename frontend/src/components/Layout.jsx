@@ -155,7 +155,11 @@ export default function Layout() {
           <div className="wrap">
             <span>© {new Date().getFullYear()} | All Rights are reserved.</span>
             <span>Designed &amp; Developed By Pixxelu</span>
-            <span>Sitemap · Privacy Policy · Term &amp; Conditions</span>
+            <span>
+              <Link to="/privacy-policy">Privacy Policy</Link>
+              {' · '}
+              <Link to="/terms-and-conditions">Terms &amp; Conditions</Link>
+            </span>
           </div>
         </div>
         <div className="footer-name" aria-hidden="true">

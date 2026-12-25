@@ -19,6 +19,7 @@ import Attendance from './pages/Attendance'
 import Affiliations from './pages/Affiliations'
 import Office from './pages/Office'
 import NotFound from './pages/NotFound'
+import Legal from './pages/Legal'
 
 export default function App() {
   return (
@@ -41,6 +42,8 @@ export default function App() {
         <Route path="blog/:slug" element={<BlogPost />} />
         <Route path="reviews" element={<Reviews />} />
         <Route path="contact" element={<Contact />} />
+        <Route path="privacy-policy" element={<Legal page="privacy" />} />
+        <Route path="terms-and-conditions" element={<Legal page="terms" />} />
         <Route path="office" element={<Office />} />
         <Route path="*" element={<NotFound />} />
       </Route>

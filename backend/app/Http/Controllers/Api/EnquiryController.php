@@ -3,9 +3,12 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Mail\NewEnquiry;
 use App\Models\Enquiry;
 use App\Models\Review;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
+use Throwable;
 
 class EnquiryController extends Controller
 {
@@ -32,7 +35,16 @@ class EnquiryController extends Controller
             $data['message'] = filled($data['message'] ?? null) ? $data['message'] : 'Please send college notices to this email address.';
         }
 
-        Enquiry::query()->create($data);
+        $enquiry = Enquiry::query()->create($data);
+
+        try {
+            $recipient = (string) config('mail.to.address', 'info@gianjyoti.com');
+            if ($recipient !== '') {
+                Mail::to($recipient)->send(new NewEnquiry($enquiry));
+            }
+        } catch (Throwable $exception) {
+            report($exception);
+        }
 
         return response()->json([
             'message' => $notice
